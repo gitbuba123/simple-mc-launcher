@@ -1,0 +1,451 @@
+package launcher;
+
+import javax.swing.*;
+import javax.swing.border.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.*;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.dnd.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.*;
+import java.util.List;
+
+public class ContentManagerPanel extends JPanel {
+
+    public enum Mode {
+        MODS,
+        PACKS
+    }
+
+    public static class ContentItem {
+        public final File file;
+        public final boolean enabled;
+        public final boolean managedAuto;
+
+        public ContentItem(File file, boolean enabled, boolean managedAuto) {
+            this.file = file;
+            this.enabled = enabled;
+            this.managedAuto = managedAuto;
+        }
+
+        public String getDisplayName() {
+            String n = file.getName();
+            if (n.endsWith(".disabled")) {
+                n = n.substring(0, n.length() - ".disabled".length());
+            }
+            if (managedAuto && n.startsWith("_launcher_OptiFine_")) {
+                return n.substring("_launcher_".length()) + " (авто)";
+            }
+            return n;
+        }
+
+        public String getSizeLabel() {
+            if (file.isDirectory()) return "Папка";
+            long bytes = file.length();
+            if (bytes >= 1024 * 1024) {
+                return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+            }
+            return Math.max(1, bytes / 1024) + " KB";
+        }
+    }
+
+    private final Mode mode;
+    private final Config config;
+    private final Runnable onCountChanged;
+
+    private final DefaultListModel<ContentItem> listModel = new DefaultListModel<>();
+    private final JList<ContentItem> itemList;
+    private final JLabel folderInfoLabel;
+    private final JLabel emptyHintLabel;
+    private JComboBox<String> packFolderCombo;
+
+    private boolean useLegacyTexturePacks = false;
+
+    public ContentManagerPanel(Mode mode, Config config, Runnable onCountChanged) {
+        this.mode = mode;
+        this.config = config;
+        this.onCountChanged = onCountChanged;
+
+        setOpaque(false);
+        setLayout(new BorderLayout(0, 8));
+        setBorder(new EmptyBorder(10, 12, 10, 12));
+
+        // Top info bar
+        JPanel topBar = new JPanel(new BorderLayout(8, 0));
+        topBar.setOpaque(false);
+
+        JPanel leftInfo = new JPanel(new GridLayout(2, 1, 0, 2));
+        leftInfo.setOpaque(false);
+
+        JLabel title = new JLabel(mode == Mode.MODS ? "Установленные моды" : "Текстурпаки и ресурспаки");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        title.setForeground(McTheme.TEXT_PRIMARY);
+        leftInfo.add(title);
+
+        folderInfoLabel = McTheme.createMutedLabel("");
+        leftInfo.add(folderInfoLabel);
+        topBar.add(leftInfo, BorderLayout.CENTER);
+
+        if (mode == Mode.PACKS) {
+            packFolderCombo = new JComboBox<>(new String[]{
+                    "resourcepacks (1.6 - 1.12.2)",
+                    "texturepacks (до 1.5.2)"
+            });
+            McTheme.styleComboBox(packFolderCombo);
+            packFolderCombo.setPreferredSize(new Dimension(240, 30));
+            packFolderCombo.addActionListener(e -> {
+                useLegacyTexturePacks = (packFolderCombo.getSelectedIndex() == 1);
+                refresh();
+            });
+            topBar.add(packFolderCombo, BorderLayout.EAST);
+        }
+
+        add(topBar, BorderLayout.NORTH);
+
+        // Center list + Drag & Drop zone
+        itemList = new JList<>(listModel);
+        itemList.setBackground(McTheme.SURFACE_RECESSED);
+        itemList.setForeground(McTheme.TEXT_PRIMARY);
+        itemList.setSelectionBackground(new Color(52, 92, 46));
+        itemList.setSelectionForeground(Color.WHITE);
+        itemList.setFixedCellHeight(30);
+        itemList.setCellRenderer(new ContentCellRenderer());
+
+        // Double click toggles mod enabled/disabled
+        if (mode == Mode.MODS) {
+            itemList.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    if (e.getClickCount() == 2) {
+                        toggleSelectedMods();
+                    }
+                }
+            });
+        }
+
+        JScrollPane scrollPane = new JScrollPane(itemList);
+        scrollPane.setBorder(McTheme.createRecessedBorder());
+        scrollPane.getViewport().setBackground(McTheme.SURFACE_RECESSED);
+        McTheme.styleScrollPane(scrollPane);
+
+        JPanel centerWrap = new JPanel(new BorderLayout(0, 5));
+        centerWrap.setOpaque(false);
+        centerWrap.add(scrollPane, BorderLayout.CENTER);
+
+        emptyHintLabel = McTheme.createMutedLabel(mode == Mode.MODS
+                ? "Перетащите .jar / .zip моды прямо в это окно или нажмите «+ Добавить мод». Двойной клик - вкл/выкл."
+                : "Перетащите .zip текстурпаки прямо в это окно или нажмите «+ Добавить пак».");
+        centerWrap.add(emptyHintLabel, BorderLayout.SOUTH);
+
+        add(centerWrap, BorderLayout.CENTER);
+
+        // Bottom Action Toolbar
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        actions.setOpaque(false);
+
+        McTheme.McButton addBtn = new McTheme.McButton(
+                mode == Mode.MODS ? "+ Добавить мод" : "+ Добавить пак",
+                McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
+        addBtn.addActionListener(e -> chooseAndAddFiles());
+        actions.add(addBtn);
+
+        if (mode == Mode.MODS) {
+            McTheme.McButton toggleBtn = new McTheme.McButton("Вкл / Выкл");
+            toggleBtn.addActionListener(e -> toggleSelectedMods());
+            actions.add(toggleBtn);
+        }
+
+        McTheme.McButton deleteBtn = new McTheme.McButton("Удалить", McTheme.DANGER_BTN, McTheme.DANGER_BTN_HOVER);
+        deleteBtn.addActionListener(e -> deleteSelectedItems());
+        actions.add(deleteBtn);
+
+        McTheme.McButton openFolderBtn = new McTheme.McButton("Открыть папку");
+        openFolderBtn.addActionListener(e -> openTargetFolder());
+        actions.add(openFolderBtn);
+
+        McTheme.McButton refreshBtn = new McTheme.McButton("Обновить");
+        refreshBtn.addActionListener(e -> refresh());
+        actions.add(refreshBtn);
+
+        add(actions, BorderLayout.SOUTH);
+
+        installDragAndDrop(this);
+        installDragAndDrop(itemList);
+        installDragAndDrop(scrollPane);
+
+        refresh();
+    }
+
+    public void syncPackFolderForVersion(String versionId) {
+        if (mode != Mode.PACKS || packFolderCombo == null) return;
+        boolean legacy = MojangAPI.isLegacyTexturePackVersion(versionId);
+        if (legacy != useLegacyTexturePacks) {
+            useLegacyTexturePacks = legacy;
+            packFolderCombo.setSelectedIndex(legacy ? 1 : 0);
+            refresh();
+        }
+    }
+
+    public File getTargetDir() {
+        File gameDir = new File(config.getGameDir());
+        if (mode == Mode.MODS) {
+            return new File(gameDir, "mods");
+        }
+        return new File(gameDir, useLegacyTexturePacks ? "texturepacks" : "resourcepacks");
+    }
+
+    public int getItemCount() {
+        int count = 0;
+        for (int i = 0; i < listModel.size(); i++) {
+            ContentItem item = listModel.get(i);
+            if (!item.managedAuto) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public void refresh() {
+        File dir = getTargetDir();
+        folderInfoLabel.setText("Папка: " + dir.getAbsolutePath());
+
+        listModel.clear();
+        if (dir.exists() && dir.isDirectory()) {
+            File[] files = dir.listFiles();
+            if (files != null) {
+                Arrays.sort(files, Comparator.comparing(f -> f.getName().toLowerCase(Locale.ROOT)));
+                for (File f : files) {
+                    String lower = f.getName().toLowerCase(Locale.ROOT);
+                    if (mode == Mode.MODS) {
+                        if (!f.isFile()) continue;
+                        boolean isDisabled = lower.endsWith(".jar.disabled") || lower.endsWith(".zip.disabled");
+                        boolean isEnabled = lower.endsWith(".jar") || lower.endsWith(".zip");
+                        if (!isEnabled && !isDisabled) continue;
+                        boolean managed = f.getName().startsWith("_launcher_OptiFine_");
+                        listModel.addElement(new ContentItem(f, isEnabled, managed));
+                    } else {
+                        if (f.isFile() && lower.endsWith(".zip")) {
+                            listModel.addElement(new ContentItem(f, true, false));
+                        } else if (f.isDirectory() && !f.getName().startsWith(".")) {
+                            listModel.addElement(new ContentItem(f, true, false));
+                        }
+                    }
+                }
+            }
+        }
+
+        if (onCountChanged != null) {
+            onCountChanged.run();
+        }
+    }
+
+    private void chooseAndAddFiles() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setMultiSelectionEnabled(true);
+        chooser.setDialogTitle(mode == Mode.MODS ? "Выберите файлы модов (.jar / .zip)" : "Выберите текстурпаки (.zip)");
+        if (mode == Mode.MODS) {
+            chooser.setFileFilter(new FileNameExtensionFilter("Моды Minecraft (*.jar, *.zip)", "jar", "zip"));
+        } else {
+            chooser.setFileFilter(new FileNameExtensionFilter("Текстурпаки / Ресурспаки (*.zip)", "zip"));
+        }
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            File[] selected = chooser.getSelectedFiles();
+            if (selected != null && selected.length > 0) {
+                importFiles(Arrays.asList(selected));
+            }
+        }
+    }
+
+    private void importFiles(List<File> files) {
+        File dir = getTargetDir();
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        int copied = 0;
+        int skipped = 0;
+        for (File src : files) {
+            if (src == null || !src.exists() || !src.isFile()) {
+                skipped++;
+                continue;
+            }
+            String lower = src.getName().toLowerCase(Locale.ROOT);
+            boolean valid = (mode == Mode.MODS)
+                    ? (lower.endsWith(".jar") || lower.endsWith(".zip"))
+                    : lower.endsWith(".zip");
+            if (!valid) {
+                skipped++;
+                continue;
+            }
+            try {
+                File dest = new File(dir, src.getName());
+                Files.copy(src.toPath(), dest.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                copied++;
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this,
+                        "Не удалось скопировать " + src.getName() + ":\n" + ex.getMessage(),
+                        "Ошибка копирования", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+        refresh();
+        if (copied > 0) {
+            emptyHintLabel.setText("Добавлено файлов: " + copied + (skipped > 0 ? " (пропущено: " + skipped + ")" : ""));
+        } else if (skipped > 0) {
+            emptyHintLabel.setText(mode == Mode.MODS
+                    ? "Поддерживаются только файлы .jar и .zip"
+                    : "Поддерживаются только архивы .zip");
+        }
+    }
+
+    private void toggleSelectedMods() {
+        List<ContentItem> selected = itemList.getSelectedValuesList();
+        if (selected.isEmpty()) return;
+        for (ContentItem item : selected) {
+            if (item.managedAuto) continue;
+            File f = item.file;
+            File target;
+            if (item.enabled) {
+                target = new File(f.getParentFile(), f.getName() + ".disabled");
+            } else {
+                String name = f.getName();
+                if (name.endsWith(".disabled")) {
+                    name = name.substring(0, name.length() - ".disabled".length());
+                }
+                target = new File(f.getParentFile(), name);
+            }
+            f.renameTo(target);
+        }
+        refresh();
+    }
+
+    private void deleteSelectedItems() {
+        List<ContentItem> selected = itemList.getSelectedValuesList();
+        if (selected.isEmpty()) return;
+
+        int res = JOptionPane.showConfirmDialog(this,
+                "Удалить выбранные файлы (" + selected.size() + " шт.)?",
+                "Подтверждение удаления", JOptionPane.YES_NO_OPTION);
+        if (res != JOptionPane.YES_OPTION) return;
+
+        for (ContentItem item : selected) {
+            deleteRecursively(item.file);
+        }
+        refresh();
+    }
+
+    private void deleteRecursively(File f) {
+        if (f.isDirectory()) {
+            File[] children = f.listFiles();
+            if (children != null) {
+                for (File c : children) {
+                    deleteRecursively(c);
+                }
+            }
+        }
+        f.delete();
+    }
+
+    private void openTargetFolder() {
+        File dir = getTargetDir();
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        try {
+            Desktop.getDesktop().open(dir);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Не удалось открыть папку:\n" + dir.getAbsolutePath(),
+                    "Ошибка", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void installDragAndDrop(Component comp) {
+        new DropTarget(comp, new DropTargetAdapter() {
+            @Override
+            public void dragOver(DropTargetDragEvent dtde) {
+                if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+                    dtde.acceptDrag(DnDConstants.ACTION_COPY);
+                } else {
+                    dtde.rejectDrag();
+                }
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public void drop(DropTargetDropEvent dtde) {
+                try {
+                    if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+                        dtde.acceptDrop(DnDConstants.ACTION_COPY);
+                        List<File> files = (List<File>) dtde.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
+                        importFiles(files);
+                        dtde.dropComplete(true);
+                    } else {
+                        dtde.rejectDrop();
+                    }
+                } catch (Exception ex) {
+                    dtde.dropComplete(false);
+                }
+            }
+        });
+    }
+
+    private class ContentCellRenderer extends JPanel implements ListCellRenderer<ContentItem> {
+        private final JLabel statusBadge = new JLabel();
+        private final JLabel nameLabel = new JLabel();
+        private final JLabel sizeLabel = new JLabel();
+
+        ContentCellRenderer() {
+            setLayout(new BorderLayout(8, 0));
+            setBorder(new EmptyBorder(4, 8, 4, 10));
+
+            statusBadge.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            statusBadge.setPreferredSize(new Dimension(54, 18));
+            statusBadge.setHorizontalAlignment(SwingConstants.CENTER);
+
+            nameLabel.setFont(McTheme.FONT_REGULAR);
+            sizeLabel.setFont(McTheme.FONT_SMALL);
+            sizeLabel.setHorizontalAlignment(SwingConstants.RIGHT);
+
+            add(statusBadge, BorderLayout.WEST);
+            add(nameLabel, BorderLayout.CENTER);
+            add(sizeLabel, BorderLayout.EAST);
+        }
+
+        @Override
+        public Component getListCellRendererComponent(JList<? extends ContentItem> list, ContentItem value,
+                                                      int index, boolean isSelected, boolean cellHasFocus) {
+            if (isSelected) {
+                setBackground(list.getSelectionBackground());
+            } else {
+                setBackground(index % 2 == 0 ? McTheme.SURFACE_RECESSED : new Color(28, 28, 28));
+            }
+
+            if (mode == Mode.MODS) {
+                statusBadge.setVisible(true);
+                if (value.managedAuto) {
+                    statusBadge.setText("[АВТО]");
+                    statusBadge.setForeground(McTheme.BLUE_BADGE);
+                } else if (value.enabled) {
+                    statusBadge.setText("[ВКЛ]");
+                    statusBadge.setForeground(McTheme.ACCENT_GREEN_BRIGHT);
+                } else {
+                    statusBadge.setText("[ВЫКЛ]");
+                    statusBadge.setForeground(McTheme.TEXT_DISABLED);
+                }
+            } else {
+                statusBadge.setVisible(true);
+                statusBadge.setText("[ZIP]");
+                statusBadge.setForeground(McTheme.GOLD_BADGE);
+            }
+
+            nameLabel.setText(value.getDisplayName());
+            nameLabel.setForeground(value.enabled ? McTheme.TEXT_PRIMARY : McTheme.TEXT_DISABLED);
+
+            sizeLabel.setText(value.getSizeLabel());
+            sizeLabel.setForeground(isSelected ? Color.WHITE : McTheme.TEXT_MUTED);
+            return this;
+        }
+    }
+}

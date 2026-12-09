@@ -1,0 +1,31 @@
+# Build outputs
+bin/
+build_retrofix/
+sources.txt
+retrofix_sources.txt
+*_manifest*.txt
+*.class
+
+# Release archives & built JARs (publish these in GitHub Releases instead)
+MinecraftLauncher.jar
+MinecraftLauncher.jar.new
+MinecraftServerLauncher.jar
+MinecraftLauncher.zip
+
+# Keep bundled retrofix runtime resource jar
+!src/resources/retrofix-1.0.jar
+
+# Local runtime data, logs, shortcuts & user configs
+servers/
+*.log
+*.properties
+*.lnk
+*.tmp
+assets/
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
