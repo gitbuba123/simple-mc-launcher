@@ -487,25 +487,7 @@ public class LauncherWindow extends JFrame {
         btnRow.add(rightBtns, BorderLayout.EAST);
 
         footer.add(btnRow, BorderLayout.SOUTH);
-
-        JPanel bottomWrap = new JPanel(new BorderLayout(0, 6));
-        bottomWrap.setOpaque(false);
-        bottomWrap.add(footer, BorderLayout.CENTER);
-
-        JLabel buyNotice = new JLabel(I18n.t("set.buy_notice"), SwingConstants.CENTER);
-        buyNotice.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        buyNotice.setForeground(new Color(145, 145, 145));
-        buyNotice.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        buyNotice.setToolTipText("https://www.minecraft.net");
-        buyNotice.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                openUrlInBrowser("https://www.minecraft.net/");
-            }
-        });
-        bottomWrap.add(buyNotice, BorderLayout.SOUTH);
-
-        panel.add(bottomWrap, BorderLayout.SOUTH);
+        panel.add(footer, BorderLayout.SOUTH);
 
         return panel;
     }
@@ -784,26 +766,10 @@ public class LauncherWindow extends JFrame {
         sysBox.add(browseJavaBtn, g);
 
         cg.gridy = 5;
-        cg.insets = new Insets(0, 0, 8, 0);
+        cg.insets = new Insets(0, 0, 0, 0);
         content.add(sysBox, cg);
 
-        // Legal / Purchase Notice Box
-        JLabel buyInfo = new JLabel(I18n.t("set.buy_notice"));
-        buyInfo.setFont(McTheme.FONT_SMALL);
-        buyInfo.setForeground(McTheme.GOLD_BADGE);
-        buyInfo.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        buyInfo.setBorder(new EmptyBorder(2, 4, 2, 4));
-        buyInfo.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                openUrlInBrowser("https://www.minecraft.net/");
-            }
-        });
         cg.gridy = 6;
-        cg.insets = new Insets(0, 0, 4, 0);
-        content.add(buyInfo, cg);
-
-        cg.gridy = 7;
         cg.weighty = 1.0;
         content.add(Box.createVerticalGlue(), cg);
 

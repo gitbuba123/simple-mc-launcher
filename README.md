@@ -2,11 +2,9 @@
 
 **[English](#english) | [Русский](#русский)**
 
-> **Notice / Важно:** You need to buy a legitimate copy of Minecraft: Java Edition ([minecraft.net](https://www.minecraft.net/)) to play. / Для игры необходимо купить лицензионный Minecraft: Java Edition ([minecraft.net](https://www.minecraft.net/)).
->
 > **AI-Assisted Project / Проект создан с помощью ИИ:** Author: **bubasik**. Built with AI assistance. Licensed under **MIT**.
 >
-> **Disclaimer:** NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+> **Disclaimer / Дисклеймер:** You need to own a legitimate copy of Minecraft: Java Edition ([minecraft.net](https://www.minecraft.net/)) to play. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. / Для игры необходимо владеть лицензионной копией Minecraft: Java Edition ([minecraft.net](https://www.minecraft.net/)). НЕ ОФИЦИАЛЬНЫЙ ПРОДУКТ MINECRAFT. НЕ ОДОБРЕНО И НЕ СВЯЗАНО С MOJANG ИЛИ MICROSOFT.
 
 ---
 
