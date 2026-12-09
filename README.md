@@ -1,5 +1,9 @@
 # Simple Minecraft Launcher (`simple-mc-launcher`)
 
+[![Build & Package](https://github.com/gitbuba123/simple-mc-launcher/actions/workflows/build.yml/badge.svg)](https://github.com/gitbuba123/simple-mc-launcher/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/gitbuba123/simple-mc-launcher)](https://github.com/gitbuba123/simple-mc-launcher/releases)
+
 **[English](#english) | [Русский](#русский)**
 
 > **AI-Assisted Project / Проект создан с помощью ИИ:** Author: **bubasik**. Built with AI assistance. Licensed under **MIT**.
