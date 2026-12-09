@@ -77,7 +77,7 @@ public class ServerConfig {
                 return f.getAbsolutePath();
             }
         }
-        // Check portable Adoptium Java 8 in APPDATA/.minecraft/runtime/jre-8/bin/java.exe
+        // Check portable 64-bit Adoptium Java 8 in APPDATA/.minecraft/runtime/jre-8/bin/java.exe
         String appData = System.getenv("APPDATA");
         if (appData != null) {
             File jre8 = new File(appData, ".minecraft/runtime/jre-8/bin/java.exe");
@@ -85,6 +85,10 @@ public class ServerConfig {
                 return jre8.getAbsolutePath();
             }
         }
+        try {
+            File mcDir = new File(launcher.Config.getDefaultGameDir());
+            return launcher.MojangAPI.resolveJavaExecutable("1.12.2", mcDir, "auto", null);
+        } catch (Exception ignored) {}
         // Fallback to system java
         return "java";
     }

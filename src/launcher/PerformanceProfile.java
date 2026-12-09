@@ -79,8 +79,7 @@ public class PerformanceProfile {
         } catch (Throwable ignored) {}
 
         int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
-        String arch = System.getProperty("os.arch", "amd64").toLowerCase(Locale.ROOT);
-        boolean is64 = arch.contains("64") || "64".equals(System.getProperty("sun.arch.data.model"));
+        boolean is64 = MojangAPI.isWindows64Bit();
 
         cachedHardware = new HardwareInfo(totalRamMb, cores, is64);
         return cachedHardware;

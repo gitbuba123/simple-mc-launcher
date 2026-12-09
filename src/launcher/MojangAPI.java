@@ -711,6 +711,54 @@ public class MojangAPI {
         }
     }
 
+    public static boolean isWindows64Bit() {
+        String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
+        String envArch = System.getenv("PROCESSOR_ARCHITECTURE");
+        String envWow = System.getenv("PROCESSOR_ARCHITEW6432");
+        return arch.contains("64")
+                || "64".equals(System.getProperty("sun.arch.data.model"))
+                || (envArch != null && envArch.toLowerCase(Locale.ROOT).contains("64"))
+                || (envWow != null && envWow.toLowerCase(Locale.ROOT).contains("64"));
+    }
+
+    public static boolean isJavaExecutable64Bit(String javaExe) {
+        if (javaExe == null || javaExe.trim().isEmpty()) {
+            return "64".equals(System.getProperty("sun.arch.data.model"));
+        }
+        String norm = javaExe.replace('\\', '/').toLowerCase(Locale.ROOT);
+        if (norm.contains("/runtime/jre-8/")) {
+            return true; // Bundled Adoptium Temurin JRE 8 is x64
+        }
+        String javaHome = System.getProperty("java.home");
+        if (javaHome != null) {
+            File currentBin = new File(javaHome, "bin/java.exe");
+            if (currentBin.getAbsolutePath().equalsIgnoreCase(new File(javaExe).getAbsolutePath())) {
+                return "64".equals(System.getProperty("sun.arch.data.model"));
+            }
+        }
+        try {
+            ProcessBuilder pb = new ProcessBuilder(javaExe, "-version");
+            pb.redirectErrorStream(true);
+            Process p = pb.start();
+            StringBuilder out = new StringBuilder();
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    out.append(line).append('\n');
+                }
+            }
+            p.waitFor();
+            String text = out.toString().toLowerCase(Locale.ROOT);
+            if (text.contains("64-bit") || text.contains("amd64") || text.contains("x86_64") || text.contains("server vm")) {
+                return true;
+            }
+            if (text.contains("client vm") || text.contains("32-bit") || text.contains("x86")) {
+                return false;
+            }
+        } catch (Exception ignored) {}
+        return isWindows64Bit();
+    }
+
     public static String resolveJavaExecutable(String versionId, File gameDir, String configuredJavaPath, ProgressListener listener) throws IOException {
         if (configuredJavaPath != null && !configuredJavaPath.trim().isEmpty() && !"auto".equalsIgnoreCase(configuredJavaPath.trim())) {
             File custom = new File(configuredJavaPath);
@@ -719,11 +767,16 @@ public class MojangAPI {
             }
         }
 
-        // All versions <= 1.12.2 (Alpha, Beta, Release, Forge, OptiFine) require Java 8
+        // All versions <= 1.12.2 (Alpha, Beta, Release, Forge, OptiFine) require Java 8.
+        // On 64-bit Windows, refuse 32-bit system Java 8 (capped at ~1 GB RAM and causes Forge/OptiFine crashes)
+        // and automatically use/download 64-bit Adoptium Temurin JRE 8 instead.
         String currentJavaVer = System.getProperty("java.version", "");
-        boolean isSystemJava8 = currentJavaVer.startsWith("1.8");
+        boolean isCurrentJava8 = currentJavaVer.startsWith("1.8");
+        boolean isCurrent64 = "64".equals(System.getProperty("sun.arch.data.model"));
+        boolean want64 = isWindows64Bit();
+        boolean isSystemJavaSuitable = isCurrentJava8 && (!want64 || isCurrent64);
 
-        if (!isSystemJava8) {
+        if (!isSystemJavaSuitable && want64) {
             File runtimeDir = new File(gameDir, "runtime/jre-8");
             File jreExe = new File(runtimeDir, "bin/java.exe");
             if (jreExe.exists()) {
@@ -732,14 +785,15 @@ public class MojangAPI {
 
             File zipFile = new File(gameDir, "runtime/temurin8.zip");
             if (listener != null) {
-                listener.onProgress("Скачивание Java 8 JRE...", 0);
+                listener.onProgress(I18n.isEn() ? "Downloading 64-bit Java 8 JRE..." : "Скачивание 64-битной Java 8 JRE...", 0);
             }
-            downloadFile(TEMURIN_JRE8_URL, zipFile, null, listener, "Скачивание Java 8 (Adoptium)");
+            downloadFile(TEMURIN_JRE8_URL, zipFile, null, listener,
+                    I18n.isEn() ? "Downloading Java 8 (64-bit)" : "Скачивание Java 8 (64-bit)");
 
             if (listener != null) {
-                listener.onProgress("Распаковка Java 8 JRE...", 95);
+                listener.onProgress(I18n.isEn() ? "Extracting Java 8 JRE..." : "Распаковка Java 8 JRE...", 95);
             }
-            extractZip(zipFile, runtimeDir, listener, "Распаковка Java 8");
+            extractZip(zipFile, runtimeDir, listener, I18n.isEn() ? "Extracting Java 8" : "Распаковка Java 8");
             zipFile.delete();
 
             if (jreExe.exists()) {

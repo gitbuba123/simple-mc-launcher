@@ -108,9 +108,11 @@ public class GameLauncher {
                 }
 
                 // Resolve Java 8 early (needed for OptiFine Patcher or Forge installer fallback)
-                callback.onStatus("Проверка Java 8...", 22);
+                callback.onStatus(I18n.isEn() ? "Checking Java 8 (64-bit)..." : "Проверка Java 8 (64-bit)...", 22);
                 String javaExe = MojangAPI.resolveJavaExecutable(baseVersionId, gameDir, config.getJavaPath(),
                         (s, p) -> callback.onStatus(s, p));
+                boolean targetJava64 = MojangAPI.isJavaExecutable64Bit(javaExe);
+                String targetArch = targetJava64 ? "64" : "32";
 
                 // 2. Handle Forge Installation if enabled
                 File targetJsonFile = baseJsonFile;
@@ -217,8 +219,8 @@ public class GameLauncher {
                 String activeJsonStr = new String(Files.readAllBytes(targetJsonFile.toPath()), StandardCharsets.UTF_8);
                 Map<String, Object> verData = SimpleJson.parseObject(activeJsonStr);
 
-                // 5. Download Libraries & Natives
-                File nativesDir = new File(targetVersionDir, "natives");
+                // 5. Download Libraries & Natives (isolated per architecture so 32-bit & 64-bit DLLs never mix)
+                File nativesDir = new File(targetVersionDir, "natives-" + targetArch);
                 nativesDir.mkdirs();
 
                 List<Object> allLibs = new ArrayList<>();
@@ -287,7 +289,7 @@ public class GameLauncher {
                         if (natives != null && natives.containsKey("windows")) {
                             String nativeClassifier = (String) natives.get("windows");
                             if (nativeClassifier != null) {
-                                nativeClassifier = nativeClassifier.replace("${arch}", System.getProperty("sun.arch.data.model", "64"));
+                                nativeClassifier = nativeClassifier.replace("${arch}", targetArch);
                                 Map<String, Object> classifiers = (Map<String, Object>) libDownloads.get("classifiers");
                                 if (classifiers != null && classifiers.containsKey(nativeClassifier)) {
                                     Map<String, Object> natObj = (Map<String, Object>) classifiers.get(nativeClassifier);
@@ -441,8 +443,10 @@ public class GameLauncher {
                 vars.put("${auth_session}", accessToken);
                 vars.put("${user_properties}", "{}");
 
-                PerformanceProfile.HardwareInfo hwInfo = PerformanceProfile.detectHardware();
-                List<String> perfJvmArgs = PerformanceProfile.buildJvmArgs(config, hwInfo, enableForge);
+                PerformanceProfile.HardwareInfo detectedHw = PerformanceProfile.detectHardware();
+                PerformanceProfile.HardwareInfo launchHw = new PerformanceProfile.HardwareInfo(
+                        detectedHw.totalRamMb, detectedHw.cpuCores, targetJava64);
+                List<String> perfJvmArgs = PerformanceProfile.buildJvmArgs(config, launchHw, enableForge);
 
                 List<String> command = new ArrayList<>();
                 command.add(javaExe);
