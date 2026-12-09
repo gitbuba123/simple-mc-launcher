@@ -1,78 +1,108 @@
-# Classic Minecraft Launcher (mbLauncher)
+# Simple Minecraft Launcher (`simple-mc-launcher`)
 
-> **AI-Assisted Project**: Этот проект (код, интерфейс, сетевой модуль и сборка) разработан автором **bubasik** с помощью ИИ (AI-assisted development).
+**[English](#english) | [Русский](#русский)**
 
-Легкий классический лаунчер Minecraft на чистой Java (совместимость с Java 8, без тяжелых фреймворков и Electron) со встроенным серверным лаунчером, поддержкой всех версий до **1.12.2**, тихой автоустановкой **Forge** и **OptiFine**, аккаунтами и скинами **Ely.by**, автоподбором параметров под слабые ПК и игрой по сети (LAN) без Radmin / Hamachi / VPS.
-
-![Главное окно лаунчера](docs/preview_launcher.png)
-
----
-
-## Возможности
-
-### Клиентский лаунчер
-- **Все релизы от `1.0` до `1.12.2` (52 версии)** + скрытые в настройках галочки для:
-  - старых исторических версий: **Beta**, **Alpha**, **Infdev** (27 сборок), **Indev** (23 сборки, с встроенным патчем `RetroTweaker` для запуска и сохранений), **Classic**, **Pre-Classic**;
-  - первоапрельских версий: **Minecraft 2.0** (`red`, `blue`, `purple`, `preview`) и **15w14a**.
-- **Forge (29 версий, `1.1` - `1.12.2`)** - полностью тихая автоматическая установка без всплывающих окон установщика.
-- **OptiFine (15 версий, `1.7.2` - `1.12.2`)** - работает в связке с Forge, автоматически изолируется по папкам `mods/<версия>/` во избежание конфликтов при переключении версий.
-- **Аккаунты и скины Ely.by**:
-  - вход в аккаунт Ely.by (включая поддержку 2FA), сохранение и автообновление токенов;
-  - автоматическое подключение `authlib-injector` для скинов и плащей на версиях `1.7.2` - `1.12.2` (как для аккаунта Ely.by, так и по нику в офлайн-режиме);
-  - отображение 2D-головы скина прямо в лаунчере.
-- **Быстрый менеджер модов и текстурпаков**:
-  - перетаскивание `.jar` / `.zip` прямо в окно (Drag & Drop), добавление кнопкой, включение/выключение модов (`.disabled`), удаление и открытие папки;
-  - автоматическое переключение между `resourcepacks` (`1.6 - 1.12.2`) и `texturepacks` (до `1.5.2`).
-- **Оптимизация под слабые ПК и автоподбор**:
-  - автоматическое определение ОЗУ и ядер CPU;
-  - 5 профилей JVM (`Автоподбор`, `Очень слабый ПК`, `Слабый ПК`, `Стандартный`, `Ручной`) с проверенными флагами под Java 8;
-  - кнопка безопасной оптимизации графики `options.txt` и `optionsof.txt`.
-- **Удобства**:
-  - автоматическое сворачивание лаунчера при запуске игры и разворачивание после закрытия;
-  - окно с фрагментом ошибки и быстрым открытием логов при вылете игры;
-  - автоматическое скачивание Java 8 (Adoptium Temurin JRE 8) и всех звуков/ресурсов.
-
-### Игра по сети без Radmin / Hamachi / VPS (вкладка «Онлайн»)
-![Вкладка Онлайн](docs/preview_online.png)
-
-- **Бесплатный TCP-туннель Pinggy** (через встроенный Windows OpenSSH, без регистрации и сторонних программ, пробивает серый IP / CGNAT).
-- **Прямой UPnP через роутер** (на чистой Java, без посредников при белом IP).
-- **Свой сервер Bore** (встроенный Java-клиент протокола `bore`, если есть свой VPS).
-- Автоматический поиск порта открытого LAN-мира из логов игры (`Найти LAN`) и копирование адреса в 1 клик.
-
-### Встроенный серверный лаунчер (кнопка «Сервер»)
-![Серверный лаунчер](docs/preview_server.png)
-
-- 73 готовых серверных ядра от **`1.12.2`** до **Beta / Alpha / Classic** и первоапрельских сборок + поддержка своего `server.jar`.
-- Автоматическое принятие `eula.txt`, настройка `server.properties` (режим `online-mode=false` по умолчанию), интерактивная консоль с историей команд и кнопка **«В Онлайн»** для быстрого открытия порта друзьям.
+> **Notice / Важно:** You need to buy a legitimate copy of Minecraft: Java Edition ([minecraft.net](https://www.minecraft.net/)) to play. / Для игры необходимо купить лицензионный Minecraft: Java Edition ([minecraft.net](https://www.minecraft.net/)).
+>
+> **AI-Assisted Project / Проект создан с помощью ИИ:** Author: **bubasik**. Built with AI assistance. Licensed under **MIT**.
+>
+> **Disclaimer:** NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 
 ---
 
-## Скачивание и запуск (Windows)
+<a id="english"></a>
+## English
 
-1. Перейдите в раздел **Releases** этого репозитория и скачайте архив `MinecraftLauncher.zip`.
-2. Распакуйте архив в любую папку.
-3. Запустите `Запуск_Лаунчера.bat` (или `run.bat`).
-4. По желанию запустите `Создать_Ярлык.bat` - создаст ярлык **Minecraft Launcher** с классической иконкой блока травы на Рабочем столе.
+Lightweight classic Minecraft launcher + built-in Server Launcher written in pure Java (Swing, Java 8 compatible), supporting versions from **Pre-Classic** up to **1.12.2**.
 
-> Требуется Windows 10/11 и любая Java 8+ (для запуска самой игры лаунчер при необходимости сам скачает портативную Java 8 JRE).
+### Screenshots
 
----
+| Launcher (English) | Launcher (Russian) |
+|---|---|
+| ![Launcher EN](docs/preview_launcher_en.png) | ![Launcher RU](docs/preview_launcher.png) |
 
-## Сборка из исходников
+| Online LAN (No VPS / Radmin / Hamachi) | Built-in Server Launcher |
+|---|---|
+| ![Online LAN](docs/preview_online.png) | ![Server Launcher](docs/preview_server.png) |
 
-Требуется установленный **JDK 8+** (проверялось на JDK 21 с флагом `--release 8`).
+### Key Features
+
+- **English & Russian UI** - automatic OS locale detection + instant live switching in **Settings -> Language / Язык**.
+- **All Minecraft versions up to 1.12.2** - clean list of 52 releases (`1.0` - `1.12.2`) by default; Beta, Alpha, Infdev, Indev, Classic, Pre-Classic, and April Fools (`Minecraft 2.0`, `15w14a`) available via Settings toggles.
+- **Built-in Forge & OptiFine** - silent pure-Java Forge installation for 29 versions (`1.1` - `1.12.2`) and OptiFine support for 15 versions (`1.7.2` - `1.12.2`) with version-isolated mod loading.
+- **Quick Mods & Resource Packs Manager** - Drag & Drop `.jar`/`.zip` files, one-click enable/disable (`.disabled`), automatic routing between `resourcepacks/` (1.6+) and `texturepacks/` (up to 1.5.2).
+- **Online LAN Multiplayer without Radmin, Hamachi, or VPS** - built-in **Online** tab with free Pinggy TCP tunnel (using Windows built-in OpenSSH), direct router UPnP port forwarding, custom Bore VPS client, and automatic Minecraft LAN port detection.
+- **Ely.by Accounts & Skins** - full Ely.by sign-in (with 2FA support), `authlib-injector` integration, and live pixel avatar preview.
+- **Low-End PC Auto-Tuning** - automatic RAM and JVM GC preset selection (`Auto`, `Very Low-End`, `Low-End`, `Standard`, `Custom`) plus one-click `options.txt` / `optionsof.txt` graphics optimizer.
+- **Built-in Server Launcher** - launch vanilla Minecraft servers (`1.0.0` - `1.12.2` + historical versions) directly from the **Server** button, with live console, `server.properties` editor, and **Share Online** integration.
+- **Quality of Life** - auto-minimize on game start and restore on exit, crash log dialog on non-zero exit, and automatic Java 8 runtime setup.
+
+### Legal & Purchase Notice
+
+You must own a legitimate copy of **Minecraft: Java Edition** from [minecraft.net](https://www.minecraft.net/) in order to play Minecraft. This launcher is an independent open-source utility and does not distribute Minecraft game files.
+
+### Quick Start (Windows)
+
+1. Download **`MinecraftLauncher.zip`** from the [Releases](https://github.com/gitbuba123/simple-mc-launcher/releases) page and extract it to any folder.
+2. Run **`Запуск_Лаунчера.bat`** (or **`run.bat`**).
+3. Optional: run **`Создать_Ярлык.bat`** to create a desktop/folder shortcut with the grass block icon.
+
+### Build from Source
+
+Requires **JDK 8 or newer** (`javac` and `jar`). Compiled with `--release 8` so the resulting JARs run on Java 8+:
 
 ```bat
+git clone https://github.com/gitbuba123/simple-mc-launcher.git
+cd simple-mc-launcher
 build_all.bat
 ```
 
-Скрипт скомпилирует классы в `bin/` и соберет `MinecraftLauncher.jar` и `MinecraftServerLauncher.jar`.
+Output: `MinecraftLauncher.jar` and `MinecraftServerLauncher.jar`.
 
 ---
 
-## Лицензия и дисклеймер
+<a id="русский"></a>
+## Русский
 
-- Код проекта распространяется под лицензией **MIT** - см. [LICENSE](LICENSE). Автор: **bubasik** (разработано при помощи ИИ).
-- **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
-- Все торговые марки, ресурсы и игровые файлы Minecraft принадлежат Mojang AB / Microsoft.
+Легкий классический лаунчер Minecraft со встроенным лаунчером серверов на чистой Java (Swing, совместимость с Java 8) с поддержкой версий от **Pre-Classic** до **1.12.2**.
+
+### Основные возможности
+
+- **Русский и английский интерфейс** - автоопределение языка системы и мгновенное переключение в **Настройки -> Язык / Language**.
+- **Все версии до 1.12.2** - по умолчанию 52 чистых релиза (`1.0` - `1.12.2`); старые версии (Beta, Alpha, Infdev, Indev, Classic, Pre-Classic) и первоапрельские (`Minecraft 2.0`, `15w14a`) включаются галочками в настройках.
+- **Forge и OptiFine в 1 клик** - автоматическая тихая установка Forge (29 версий, `1.1` - `1.12.2`) и OptiFine (15 версий, `1.7.2` - `1.12.2`) с изоляцией по папкам версий.
+- **Быстрый менеджер модов и текстурпаков** - перетаскивание файлов (Drag & Drop), включение/выключение двойным кликом (`.disabled`), автовыбор между `resourcepacks/` и `texturepacks/`.
+- **Игра по сети (LAN) без Radmin, Hamachi и VPS** - вкладка **Онлайн**: бесплатный TCP-туннель Pinggy (через встроенный OpenSSH Windows), прямой UPnP через роутер, клиент для своего Bore-сервера и автопоиск LAN-порта Minecraft.
+- **Аккаунты и скины Ely.by** - вход в аккаунт Ely.by (с поддержкой 2FA), интеграция `authlib-injector` и отображение головы скина.
+- **Автоподбор параметров для слабых ПК** - автоматический выбор ОЗУ и JVM-флагов (`Авто`, `Очень слабый ПК`, `Слабый ПК`, `Стандартный`, `Ручной`) + оптимизация `options.txt` / `optionsof.txt` в 1 клик.
+- **Встроенный лаунчер серверов** - кнопка **Сервер** открывает панель запуска серверов (`1.0.0` - `1.12.2` + старые версии) с консолью, редактором `server.properties` и кнопкой **В Онлайн**.
+- **Удобство** - сворачивание при запуске игры и возврат после закрытия, окно с логом при вылете игры, автоматическая загрузка Java 8.
+
+### Важное примечание о покупке игры
+
+Для игры необходимо купить лицензионный **Minecraft: Java Edition** на официальном сайте [minecraft.net](https://www.minecraft.net/). Данный лаунчер является независимой утилитой с открытым исходным кодом и не содержит файлов самой игры.
+
+### Быстрый запуск (Windows)
+
+1. Скачайте **`MinecraftLauncher.zip`** со страницы [Releases](https://github.com/gitbuba123/simple-mc-launcher/releases) и распакуйте в любую папку.
+2. Запустите **`Запуск_Лаунчера.bat`** (или **`run.bat`**).
+3. По желанию запустите **`Создать_Ярлык.bat`** для создания ярлыка с иконкой травяного блока.
+
+### Сборка из исходников
+
+Требуется **JDK 8 или новее** (`javac` и `jar`). Компиляция идет с флагом `--release 8`:
+
+```bat
+git clone https://github.com/gitbuba123/simple-mc-launcher.git
+cd simple-mc-launcher
+build_all.bat
+```
+
+Соберутся `MinecraftLauncher.jar` и `MinecraftServerLauncher.jar`.
+
+---
+
+## Author & License / Автор и лицензия
+
+- **Author / Автор:** `bubasik` (with AI assistance / создано с помощью ИИ)
+- **License / Лицензия:** [MIT License](LICENSE)

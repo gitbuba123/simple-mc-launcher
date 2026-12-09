@@ -27,6 +27,7 @@ public class Config {
     private String gameDir = getDefaultGameDir();
     private boolean showLogo = true;
     private boolean minimizeOnLaunch = true;
+    private String language = I18n.detectDefaultLang();
 
     public static String getDefaultGameDir() {
         String appdata = System.getenv("APPDATA");
@@ -43,7 +44,10 @@ public class Config {
 
     public void load() {
         File file = getConfigFile();
-        if (!file.exists()) return;
+        if (!file.exists()) {
+            I18n.setLanguage(language);
+            return;
+        }
 
         Properties props = new Properties();
         try (InputStream in = new FileInputStream(file)) {
@@ -89,6 +93,8 @@ public class Config {
             gameDir = props.getProperty("gameDir", gameDir);
             showLogo = Boolean.parseBoolean(props.getProperty("showLogo", "true"));
             minimizeOnLaunch = Boolean.parseBoolean(props.getProperty("minimizeOnLaunch", "true"));
+            language = props.getProperty("language", language);
+            I18n.setLanguage(language);
         } catch (IOException e) {
             System.err.println("Could not load config: " + e.getMessage());
         }
@@ -121,6 +127,7 @@ public class Config {
         props.setProperty("gameDir", gameDir);
         props.setProperty("showLogo", String.valueOf(showLogo));
         props.setProperty("minimizeOnLaunch", String.valueOf(minimizeOnLaunch));
+        props.setProperty("language", language != null ? language : I18n.detectDefaultLang());
 
         try (OutputStream out = new FileOutputStream(file)) {
             props.store(out, "Classic Minecraft Launcher Configuration");
@@ -209,4 +216,10 @@ public class Config {
 
     public boolean isMinimizeOnLaunch() { return minimizeOnLaunch; }
     public void setMinimizeOnLaunch(boolean minimizeOnLaunch) { this.minimizeOnLaunch = minimizeOnLaunch; }
+
+    public String getLanguage() { return language; }
+    public void setLanguage(String language) {
+        this.language = "en".equalsIgnoreCase(language) ? "en" : "ru";
+        I18n.setLanguage(this.language);
+    }
 }

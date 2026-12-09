@@ -1,5 +1,6 @@
 package serverlauncher;
 
+import launcher.I18n;
 import launcher.McTheme;
 
 import javax.imageio.ImageIO;
@@ -48,14 +49,16 @@ public class ServerLauncherWindow extends JFrame {
     private BufferedImage dirtTexture;
     private BufferedImage stoneLogo;
 
-    private static final String CUSTOM_JAR_LABEL = "[Свой JAR] Выбрать свой server.jar...";
+    private String customJarLabel() {
+        return I18n.t("srv.custom_jar");
+    }
 
     public ServerLauncherWindow() {
         this(true, null);
     }
 
     public ServerLauncherWindow(boolean standalone, IntConsumer onOpenOnlinePort) {
-        super("Minecraft Server Launcher");
+        super("Simple Minecraft Server Launcher");
         this.standalone = standalone;
         this.onOpenOnlinePort = onOpenOnlinePort;
         config.load();
@@ -162,7 +165,7 @@ public class ServerLauncherWindow extends JFrame {
             header.add(logoComp);
         }
 
-        JLabel title = new JLabel("СЕРВЕР") {
+        JLabel title = new JLabel(I18n.t("srv.header")) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -201,7 +204,7 @@ public class ServerLauncherWindow extends JFrame {
 
         // Row 0: Version + Old versions checkbox
         c.gridx = 0; c.gridy = 0; c.weightx = 0;
-        JLabel vLbl = McTheme.createFieldLabel("Версия:");
+        JLabel vLbl = McTheme.createFieldLabel(I18n.t("srv.version"));
         vLbl.setPreferredSize(new Dimension(102, 28));
         form.add(vLbl, c);
 
@@ -212,7 +215,7 @@ public class ServerLauncherWindow extends JFrame {
         form.add(versionCombo, c);
 
         c.gridx = 3; c.gridy = 0; c.weightx = 0.0; c.gridwidth = 1;
-        showOldCheck = McTheme.createCheckBox("Старые версии", config.showOldVersions);
+        showOldCheck = McTheme.createCheckBox(I18n.t("srv.old_check"), config.showOldVersions);
         showOldCheck.setFont(McTheme.FONT_SMALL);
         showOldCheck.setForeground(McTheme.TEXT_MUTED);
         form.add(showOldCheck, c);
@@ -222,7 +225,7 @@ public class ServerLauncherWindow extends JFrame {
         // Row 1: RAM & Port
         c.gridwidth = 1;
         c.gridx = 0; c.gridy = 1; c.weightx = 0;
-        form.add(McTheme.createFieldLabel("Память (RAM):"), c);
+        form.add(McTheme.createFieldLabel(I18n.t("srv.ram")), c);
 
         c.gridx = 1; c.gridy = 1; c.weightx = 0.55;
         ramCombo = new JComboBox<>(new String[]{
@@ -240,7 +243,7 @@ public class ServerLauncherWindow extends JFrame {
         form.add(ramCombo, c);
 
         c.gridx = 2; c.gridy = 1; c.weightx = 0;
-        JLabel portLbl = McTheme.createFieldLabel("Порт:");
+        JLabel portLbl = McTheme.createFieldLabel(I18n.t("srv.port"));
         portLbl.setBorder(new EmptyBorder(0, 8, 0, 0));
         form.add(portLbl, c);
 
@@ -250,12 +253,12 @@ public class ServerLauncherWindow extends JFrame {
 
         // Row 2: Auth mode & Max Players
         c.gridx = 0; c.gridy = 2; c.weightx = 0;
-        form.add(McTheme.createFieldLabel("Режим входа:"), c);
+        form.add(McTheme.createFieldLabel(I18n.t("srv.auth")), c);
 
         c.gridx = 1; c.gridy = 2; c.weightx = 0.55;
         authModeCombo = new JComboBox<>(new String[]{
-                "Пиратка / Ely.by (online-mode=false)",
-                "Лицензия Mojang (online-mode=true)"
+                I18n.t("srv.auth_off"),
+                I18n.t("srv.auth_on")
         });
         McTheme.styleComboBox(authModeCombo);
         authModeCombo.setPreferredSize(new Dimension(240, 28));
@@ -265,7 +268,7 @@ public class ServerLauncherWindow extends JFrame {
         form.add(authModeCombo, c);
 
         c.gridx = 2; c.gridy = 2; c.weightx = 0;
-        JLabel maxLbl = McTheme.createFieldLabel("Игроков:");
+        JLabel maxLbl = McTheme.createFieldLabel(I18n.t("srv.players"));
         maxLbl.setBorder(new EmptyBorder(0, 8, 0, 0));
         form.add(maxLbl, c);
 
@@ -283,11 +286,11 @@ public class ServerLauncherWindow extends JFrame {
         JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         btnRow.setOpaque(false);
 
-        startBtn = new McTheme.McButton("Запустить", McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
-        stopBtn = new McTheme.McButton("Остановить", McTheme.DANGER_BTN, McTheme.DANGER_BTN_HOVER);
-        killBtn = new McTheme.McButton("Убить", new Color(108, 38, 38), new Color(132, 48, 48));
-        openFolderBtn = new McTheme.McButton("Папка");
-        editPropBtn = new McTheme.McButton("Свойства");
+        startBtn = new McTheme.McButton(I18n.t("srv.start"), McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
+        stopBtn = new McTheme.McButton(I18n.t("srv.stop"), McTheme.DANGER_BTN, McTheme.DANGER_BTN_HOVER);
+        killBtn = new McTheme.McButton(I18n.t("srv.kill"), new Color(108, 38, 38), new Color(132, 48, 48));
+        openFolderBtn = new McTheme.McButton(I18n.t("srv.folder"));
+        editPropBtn = new McTheme.McButton(I18n.t("srv.props"));
 
         btnRow.add(startBtn);
         btnRow.add(stopBtn);
@@ -296,14 +299,16 @@ public class ServerLauncherWindow extends JFrame {
         btnRow.add(editPropBtn);
 
         if (onOpenOnlinePort != null) {
-            openOnlineBtn = new McTheme.McButton("В Онлайн", new Color(44, 110, 62), new Color(56, 134, 78));
-            openOnlineBtn.setToolTipText("Передать порт сервера во вкладку «Онлайн» для открытия друзьям");
+            openOnlineBtn = new McTheme.McButton(I18n.t("srv.online"), new Color(44, 110, 62), new Color(56, 134, 78));
+            openOnlineBtn.setToolTipText(I18n.isEn()
+                    ? "Send this server port to the Online tab to share with friends"
+                    : "Передать порт сервера во вкладку «Онлайн» для открытия друзьям");
             btnRow.add(openOnlineBtn);
         }
 
         actionBar.add(btnRow, BorderLayout.WEST);
 
-        statusLabel = new JLabel("Остановлен");
+        statusLabel = new JLabel(I18n.t("srv.st_stopped"));
         statusLabel.setFont(McTheme.FONT_BOLD);
         statusLabel.setForeground(McTheme.TEXT_MUTED);
         statusLabel.setHorizontalAlignment(SwingConstants.RIGHT);
@@ -332,9 +337,9 @@ public class ServerLauncherWindow extends JFrame {
 
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
-        top.add(McTheme.createFieldLabel("Консоль сервера:"), BorderLayout.WEST);
+        top.add(McTheme.createFieldLabel(I18n.t("srv.console")), BorderLayout.WEST);
 
-        McTheme.McButton clearBtn = new McTheme.McButton("Очистить");
+        McTheme.McButton clearBtn = new McTheme.McButton(I18n.t("srv.clear"));
         clearBtn.setFont(McTheme.FONT_SMALL);
         clearBtn.setPreferredSize(new Dimension(88, 24));
         clearBtn.addActionListener(e -> consoleArea.setText(""));
@@ -359,8 +364,13 @@ public class ServerLauncherWindow extends JFrame {
         McTheme.styleScrollPane(scroll);
         panel.add(scroll, BorderLayout.CENTER);
 
-        appendLog("[Сервер] Готов к запуску. Выберите версию и нажмите «Запустить».");
-        appendLog("[Сервер] Режим «Пиратка / Ely.by» позволяет заходить без лицензии Mojang.");
+        if (I18n.isEn()) {
+            appendLog("[Server] Ready. Select a version and click 'Start'.");
+            appendLog("[Server] Set Auth Mode to Official Mojang or Offline / Ely.by.");
+        } else {
+            appendLog("[Сервер] Готов к запуску. Выберите версию и нажмите «Запустить».");
+            appendLog("[Сервер] Режим входа можно переключить между Mojang и Офлайн / Ely.by.");
+        }
         return panel;
     }
 
@@ -370,7 +380,7 @@ public class ServerLauncherWindow extends JFrame {
 
         JPanel quickRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
         quickRow.setOpaque(false);
-        quickRow.add(McTheme.createMutedLabel("Команды:"));
+        quickRow.add(McTheme.createMutedLabel(I18n.t("srv.cmds")));
         String[] cmds = {"help", "list", "save-all", "time set day", "stop"};
         for (String cmd : cmds) {
             McTheme.McButton b = new McTheme.McButton(cmd);
@@ -393,7 +403,7 @@ public class ServerLauncherWindow extends JFrame {
         commandField.setFont(new Font("Consolas", Font.PLAIN, 13));
         inputRow.add(commandField, BorderLayout.CENTER);
 
-        sendBtn = new McTheme.McButton("Отправить", McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
+        sendBtn = new McTheme.McButton(I18n.t("srv.send"), McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
         sendBtn.setPreferredSize(new Dimension(110, 32));
         inputRow.add(sendBtn, BorderLayout.EAST);
 
@@ -416,12 +426,13 @@ public class ServerLauncherWindow extends JFrame {
                 toSelect = e;
             }
         }
-        versionCombo.addItem(CUSTOM_JAR_LABEL);
+        String customLbl = customJarLabel();
+        versionCombo.addItem(customLbl);
 
         if (toSelect != null) {
             versionCombo.setSelectedItem(toSelect);
-        } else if (CUSTOM_JAR_LABEL.equals(prevSelected) || (config.customJarPath != null && !config.customJarPath.isEmpty() && ServerCatalog.findById(wantedId) == null)) {
-            versionCombo.setSelectedItem(CUSTOM_JAR_LABEL);
+        } else if (customLbl.equals(prevSelected) || (config.customJarPath != null && !config.customJarPath.isEmpty() && ServerCatalog.findById(wantedId) == null)) {
+            versionCombo.setSelectedItem(customLbl);
         } else if (versionCombo.getItemCount() > 0) {
             versionCombo.setSelectedIndex(0);
         }
@@ -631,35 +642,35 @@ public class ServerLauncherWindow extends JFrame {
                 startBtn.setEnabled(true);
                 stopBtn.setEnabled(false);
                 killBtn.setEnabled(false);
-                statusLabel.setText("Остановлен");
+                statusLabel.setText(I18n.t("srv.st_stopped"));
                 statusLabel.setForeground(McTheme.TEXT_MUTED);
                 break;
             case DOWNLOADING:
                 startBtn.setEnabled(false);
                 stopBtn.setEnabled(false);
                 killBtn.setEnabled(false);
-                statusLabel.setText("Скачивание server.jar...");
+                statusLabel.setText(I18n.t("srv.st_dl"));
                 statusLabel.setForeground(McTheme.GOLD_BADGE);
                 break;
             case STARTING:
                 startBtn.setEnabled(false);
                 stopBtn.setEnabled(true);
                 killBtn.setEnabled(true);
-                statusLabel.setText("Запуск сервера...");
+                statusLabel.setText(I18n.t("srv.st_starting"));
                 statusLabel.setForeground(McTheme.GOLD_BADGE);
                 break;
             case RUNNING:
                 startBtn.setEnabled(false);
                 stopBtn.setEnabled(true);
                 killBtn.setEnabled(true);
-                statusLabel.setText("Работает на порту " + config.port);
+                statusLabel.setText(I18n.tf("srv.st_running", config.port));
                 statusLabel.setForeground(McTheme.ACCENT_GREEN_BRIGHT);
                 break;
             case STOPPING:
                 startBtn.setEnabled(false);
                 stopBtn.setEnabled(false);
                 killBtn.setEnabled(true);
-                statusLabel.setText("Остановка...");
+                statusLabel.setText(I18n.t("srv.st_stopping"));
                 statusLabel.setForeground(new Color(240, 145, 95));
                 break;
         }
@@ -686,15 +697,20 @@ public class ServerLauncherWindow extends JFrame {
 
     private void handleExit() {
         if (processManager.getCurrentState() != ServerProcessManager.ServerState.STOPPED) {
+            String[] opts = I18n.isEn()
+                    ? new String[]{"Stop & Close", "Force Kill", "Cancel"}
+                    : new String[]{"Остановить и закрыть", "Принудительно убить", "Отмена"};
             int opt = JOptionPane.showOptionDialog(
                     this,
-                    "Сервер Minecraft сейчас запущен!\nОстановить его перед закрытием окна?",
-                    "Сервер работает",
+                    I18n.isEn()
+                            ? "Minecraft server is currently running!\nStop it before closing?"
+                            : "Сервер Minecraft сейчас запущен!\nОстановить его перед закрытием окна?",
+                    I18n.isEn() ? "Server Running" : "Сервер работает",
                     JOptionPane.YES_NO_CANCEL_OPTION,
                     JOptionPane.WARNING_MESSAGE,
                     null,
-                    new String[]{"Остановить и закрыть", "Принудительно убить", "Отмена"},
-                    "Остановить и закрыть"
+                    opts,
+                    opts[0]
             );
             if (opt == 0) {
                 processManager.stopServer();

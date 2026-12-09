@@ -1,8 +1,8 @@
 package serverlauncher;
 
-import javax.imageio.ImageIO;
+import launcher.Config;
+
 import javax.swing.*;
-import java.awt.image.BufferedImage;
 
 public class ServerLauncherMain {
 
@@ -12,17 +12,9 @@ public class ServerLauncherMain {
         } catch (Exception ignored) {}
 
         SwingUtilities.invokeLater(() -> {
+            Config cfg = new Config();
+            cfg.load();
             ServerLauncherWindow window = new ServerLauncherWindow();
-
-            // Set window icon
-            try {
-                BufferedImage terrain = ImageIO.read(ServerLauncherMain.class.getResourceAsStream("/resources/terrain.png"));
-                if (terrain != null) {
-                    BufferedImage grassIcon = terrain.getSubimage(0, 0, 16, 16);
-                    window.setIconImage(grassIcon);
-                }
-            } catch (Exception ignored) {}
-
             window.setVisible(true);
         });
     }

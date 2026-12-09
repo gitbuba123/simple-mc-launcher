@@ -28,7 +28,7 @@ public class LanTunnelManager {
 
         @Override
         public String toString() {
-            return label;
+            return I18n.t("lan.mode_" + id);
         }
     }
 
@@ -74,7 +74,7 @@ public class LanTunnelManager {
         new Thread(() -> {
             try {
                 if (localPort < 1 || localPort > 65535) {
-                    throw new IOException("Укажите корректный локальный порт (1 - 65535)");
+                    throw new IOException(I18n.isEn() ? "Enter a valid local port (1 - 65535)" : "Укажите корректный локальный порт (1 - 65535)");
                 }
                 if (mode == Mode.PINGGY_FREE) {
                     runPinggyTunnel(localPort, listener);
@@ -85,16 +85,16 @@ public class LanTunnelManager {
                 }
             } catch (Exception ex) {
                 if (running.get()) {
-                    listener.onLog("[Ошибка] " + ex.getMessage());
+                    listener.onLog((I18n.isEn() ? "[Error] " : "[Ошибка] ") + ex.getMessage());
                     listener.onError(ex.getMessage());
                 }
-                stopInternal(listener, "Остановлен");
+                stopInternal(listener, I18n.t("lan.idle"));
             }
         }, "LanTunnelThread").start();
     }
 
     public void stop(TunnelListener listener) {
-        stopInternal(listener, "Туннель остановлен");
+        stopInternal(listener, I18n.isEn() ? "Tunnel stopped" : "Туннель остановлен");
     }
 
     private void stopQuietly() {
@@ -144,11 +144,13 @@ public class LanTunnelManager {
     private void runPinggyTunnel(int localPort, TunnelListener listener) throws Exception {
         String sshExe = findSshExecutable();
         if (sshExe == null) {
-            throw new IOException("Не найден встроенный OpenSSH (ssh.exe). Доступен на Windows 10/11.");
+            throw new IOException(I18n.isEn()
+                    ? "Built-in OpenSSH (ssh.exe) not found. Available on Windows 10/11."
+                    : "Не найден встроенный OpenSSH (ssh.exe). Доступен на Windows 10/11.");
         }
 
-        listener.onStateChanged(true, "Подключение к бесплатному туннелю Pinggy...", "");
-        listener.onLog("Запуск TCP-туннеля к free.pinggy.io:443 -> 127.0.0.1:" + localPort);
+        listener.onStateChanged(true, I18n.isEn() ? "Connecting to free Pinggy tunnel..." : "Подключение к бесплатному туннелю Pinggy...", "");
+        listener.onLog((I18n.isEn() ? "Starting TCP tunnel to free.pinggy.io:443 -> 127.0.0.1:" : "Запуск TCP-туннеля к free.pinggy.io:443 -> 127.0.0.1:") + localPort);
 
         File askpassBat = new File(System.getProperty("java.io.tmpdir"), "mc_launcher_askpass.bat");
         Files.write(askpassBat.toPath(), "@echo.\r\n".getBytes(StandardCharsets.US_ASCII));
@@ -194,8 +196,8 @@ public class LanTunnelManager {
                     currentPublicAddress = addr;
                     startedAtMillis = System.currentTimeMillis();
                     gotAddr = true;
-                    listener.onLog("Адрес для друзей готов: " + addr);
-                    listener.onStateChanged(true, "Туннель активен (Pinggy, сессия ~60 мин)", addr);
+                    listener.onLog((I18n.isEn() ? "Address for friends ready: " : "Адрес для друзей готов: ") + addr);
+                    listener.onStateChanged(true, I18n.isEn() ? "Tunnel active (Pinggy, ~60 min session)" : "Туннель активен (Pinggy, сессия ~60 мин)", addr);
                 } else if (!clean.startsWith("Warning: Permanently added") && !clean.contains("dashboard.pinggy.io")) {
                     listener.onLog(clean);
                 }
@@ -205,10 +207,14 @@ public class LanTunnelManager {
         int code = proc.waitFor();
         if (running.get()) {
             if (!gotAddr) {
-                throw new IOException("Не удалось открыть туннель Pinggy (код " + code + "). Проверьте интернет.");
+                throw new IOException(I18n.isEn()
+                        ? "Failed to open Pinggy tunnel (code " + code + "). Check your internet connection."
+                        : "Не удалось открыть туннель Pinggy (код " + code + "). Проверьте интернет.");
             }
-            listener.onLog("Сессия туннеля завершена (код " + code + "). Можно запустить заново в 1 клик.");
-            stopInternal(listener, "Сессия завершена (нажмите «Открыть» для новой)");
+            listener.onLog(I18n.isEn()
+                    ? "Tunnel session ended (code " + code + "). Click Open Access to start a new one."
+                    : "Сессия туннеля завершена (код " + code + "). Можно запустить заново в 1 клик.");
+            stopInternal(listener, I18n.isEn() ? "Session ended (click Open Access to reconnect)" : "Сессия завершена (нажмите «Открыть» для новой)");
         }
     }
 

@@ -35,13 +35,12 @@ public class OnlineLanPanel extends JPanel {
         // Top short hint
         JPanel topHeader = new JPanel(new GridLayout(2, 1, 0, 2));
         topHeader.setOpaque(false);
-        JLabel title = new JLabel("Игра по сети (LAN) без Radmin, Hamachi и VPS");
+        JLabel title = new JLabel(I18n.t("lan.title"));
         title.setFont(new Font("Segoe UI", Font.BOLD, 14));
         title.setForeground(McTheme.TEXT_PRIMARY);
         topHeader.add(title);
 
-        JLabel hint = McTheme.createMutedLabel(
-                "1) Откройте мир «Для сети» в игре (или сервер)  ->  2) Нажмите «Открыть доступ»  ->  3) Скиньте адрес другу.");
+        JLabel hint = McTheme.createMutedLabel(I18n.t("lan.hint"));
         topHeader.add(hint);
         add(topHeader, BorderLayout.NORTH);
 
@@ -69,7 +68,7 @@ public class OnlineLanPanel extends JPanel {
 
         // Row 0: Tunnel Mode
         g.gridx = 0; g.gridy = 0; g.weightx = 0.0;
-        JLabel modeLbl = McTheme.createFieldLabel("Способ:");
+        JLabel modeLbl = McTheme.createFieldLabel(I18n.t("lan.mode"));
         modeLbl.setPreferredSize(new Dimension(115, 28));
         cfgBox.add(modeLbl, g);
 
@@ -82,17 +81,19 @@ public class OnlineLanPanel extends JPanel {
         // Row 1: Local Port + Auto Detect
         g.gridwidth = 1;
         g.gridx = 0; g.gridy = 1; g.weightx = 0.0;
-        JLabel portLbl = McTheme.createFieldLabel("Локальный порт:");
+        JLabel portLbl = McTheme.createFieldLabel(I18n.t("lan.port"));
         portLbl.setPreferredSize(new Dimension(115, 28));
         cfgBox.add(portLbl, g);
 
         g.gridx = 1; g.gridy = 1; g.weightx = 1.0;
         portField = McTheme.createTextField("25565", 10);
-        portField.setToolTipText("Порт, который написал Minecraft после «Открыть для сети», или 25565 для сервера");
+        portField.setToolTipText(I18n.isEn()
+                ? "Port shown by Minecraft after 'Open to LAN', or 25565 for a dedicated server"
+                : "Порт, который написал Minecraft после «Открыть для сети», или 25565 для сервера");
         cfgBox.add(portField, g);
 
         g.gridx = 2; g.gridy = 1; g.weightx = 0.0;
-        detectPortBtn = new McTheme.McButton("Найти LAN");
+        detectPortBtn = new McTheme.McButton(I18n.t("lan.detect"));
         detectPortBtn.setPreferredSize(new Dimension(106, 28));
         detectPortBtn.addActionListener(e -> detectLanPortNow(true));
         cfgBox.add(detectPortBtn, g);
@@ -105,7 +106,7 @@ public class OnlineLanPanel extends JPanel {
         bg.fill = GridBagConstraints.HORIZONTAL;
 
         bg.gridx = 0; bg.weightx = 0.0;
-        JLabel bhLbl = McTheme.createFieldLabel("Сервер Bore:");
+        JLabel bhLbl = McTheme.createFieldLabel(I18n.t("lan.bore_srv"));
         bhLbl.setPreferredSize(new Dimension(115, 26));
         customBoreRow.add(bhLbl, bg);
 
@@ -114,7 +115,7 @@ public class OnlineLanPanel extends JPanel {
         customBoreRow.add(boreHostField, bg);
 
         bg.gridx = 2; bg.weightx = 0.0;
-        customBoreRow.add(McTheme.createFieldLabel("Пароль:"), bg);
+        customBoreRow.add(McTheme.createFieldLabel(I18n.t("lan.bore_pass")), bg);
 
         bg.gridx = 3; bg.weightx = 0.4; bg.insets = new Insets(2, 0, 0, 0);
         boreSecretField = McTheme.createTextField("", 10);
@@ -143,18 +144,18 @@ public class OnlineLanPanel extends JPanel {
                 new EmptyBorder(7, 10, 7, 10)
         ));
 
-        JLabel addrTitle = McTheme.createFieldLabel("Адрес для друзей (вводить в «Сетевая игра -> Прямое подключение»):");
+        JLabel addrTitle = McTheme.createFieldLabel(I18n.t("lan.addr_title"));
         addrTitle.setFont(McTheme.FONT_SMALL);
         addrTitle.setForeground(McTheme.TEXT_MUTED);
         addrBox.add(addrTitle, BorderLayout.NORTH);
 
-        addressField = McTheme.createTextField("Нажмите «Открыть доступ», чтобы получить адрес...", 24);
+        addressField = McTheme.createTextField(I18n.t("lan.addr_idle"), 24);
         addressField.setEditable(false);
         addressField.setFont(new Font("Consolas", Font.BOLD, 13));
         addressField.setForeground(McTheme.TEXT_MUTED);
         addrBox.add(addressField, BorderLayout.CENTER);
 
-        copyBtn = new McTheme.McButton("Скопировать");
+        copyBtn = new McTheme.McButton(I18n.t("lan.copy"));
         copyBtn.setPreferredSize(new Dimension(116, 30));
         copyBtn.setEnabled(false);
         copyBtn.addActionListener(e -> copyAddressToClipboard());
@@ -173,7 +174,7 @@ public class OnlineLanPanel extends JPanel {
         logArea.setBackground(McTheme.SURFACE_RECESSED);
         logArea.setForeground(McTheme.TEXT_MUTED);
         logArea.setBorder(new EmptyBorder(6, 8, 6, 8));
-        logArea.setText("Готово. Бесплатный туннель Pinggy работает сразу без регистрации и пробивает серый IP (сессия 60 мин, перезапуск в 1 клик).\n");
+        logArea.setText(I18n.t("lan.ready_log"));
 
         JScrollPane logScroll = new JScrollPane(logArea);
         logScroll.setBorder(McTheme.createRecessedBorder());
@@ -192,12 +193,12 @@ public class OnlineLanPanel extends JPanel {
         JPanel footer = new JPanel(new BorderLayout(10, 0));
         footer.setOpaque(false);
 
-        toggleBtn = new McTheme.McButton("Открыть доступ (LAN)", McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
+        toggleBtn = new McTheme.McButton(I18n.t("lan.open_btn"), McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
         toggleBtn.setPreferredSize(new Dimension(210, 36));
         toggleBtn.addActionListener(e -> onToggleClicked());
         footer.add(toggleBtn, BorderLayout.WEST);
 
-        statusLabel = McTheme.createMutedLabel("Не запущено");
+        statusLabel = McTheme.createMutedLabel(I18n.t("lan.idle"));
         statusLabel.setHorizontalAlignment(SwingConstants.RIGHT);
         footer.add(statusLabel, BorderLayout.CENTER);
 
@@ -212,9 +213,15 @@ public class OnlineLanPanel extends JPanel {
                     long rem = sec % 60;
                     String timeStr = String.format("%02d:%02d", min, rem);
                     LanTunnelManager.Mode m = (LanTunnelManager.Mode) modeCombo.getSelectedItem();
-                    statusLabel.setText(m == LanTunnelManager.Mode.PINGGY_FREE
-                            ? "Активен: " + timeStr + " / ~60 мин"
-                            : "Активен: " + timeStr);
+                    if (I18n.isEn()) {
+                        statusLabel.setText(m == LanTunnelManager.Mode.PINGGY_FREE
+                                ? "Active: " + timeStr + " / ~60 min"
+                                : "Active: " + timeStr);
+                    } else {
+                        statusLabel.setText(m == LanTunnelManager.Mode.PINGGY_FREE
+                                ? "Активен: " + timeStr + " / ~60 мин"
+                                : "Активен: " + timeStr);
+                    }
                 }
             }
         });
@@ -230,8 +237,14 @@ public class OnlineLanPanel extends JPanel {
     public void setPortFromExternal(int port) {
         if (!tunnelManager.isRunning() && port > 0 && port <= 65535) {
             portField.setText(String.valueOf(port));
-            appendLog("Установлен порт сервера: " + port + ". Нажмите «Открыть доступ (LAN)».");
+            appendLog(I18n.isEn()
+                    ? "Server port set to " + port + ". Click 'Open Access (LAN)'."
+                    : "Установлен порт сервера: " + port + ". Нажмите «Открыть доступ (LAN)».");
         }
+    }
+
+    public boolean isTunnelRunning() {
+        return tunnelManager.isRunning();
     }
 
     public void shutdown() {
@@ -247,11 +260,13 @@ public class OnlineLanPanel extends JPanel {
                 detectPortBtn.setEnabled(!tunnelManager.isRunning());
                 if (found > 0) {
                     portField.setText(String.valueOf(found));
-                    appendLog("Обнаружен активный локальный порт Minecraft: " + found);
-                    statusLabel.setText("Найден порт: " + found);
+                    appendLog((I18n.isEn() ? "Detected active local Minecraft port: " : "Обнаружен активный локальный порт Minecraft: ") + found);
+                    statusLabel.setText((I18n.isEn() ? "Found port: " : "Найден порт: ") + found);
                 } else if (verbose) {
-                    appendLog("Активный LAN-мир не найден. Сначала нажмите «Открыть для сети» в игре или введите порт вручную.");
-                    statusLabel.setText("LAN-порт не найден");
+                    appendLog(I18n.isEn()
+                            ? "No active LAN world found. Open your world to LAN in Minecraft first or enter a port manually."
+                            : "Активный LAN-мир не найден. Сначала нажмите «Открыть для сети» в игре или введите порт вручную.");
+                    statusLabel.setText(I18n.isEn() ? "LAN port not found" : "LAN-порт не найден");
                 }
             });
         }, "DetectLanPort").start();
@@ -267,8 +282,9 @@ public class OnlineLanPanel extends JPanel {
         try {
             port = Integer.parseInt(portField.getText().trim());
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Введите номер порта (например 54321 или 25565).",
-                    "Неверный порт", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this,
+                    I18n.isEn() ? "Enter a port number (e.g. 54321 or 25565)." : "Введите номер порта (например 54321 или 25565).",
+                    I18n.isEn() ? "Invalid Port" : "Неверный порт", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -276,11 +292,13 @@ public class OnlineLanPanel extends JPanel {
         if (mode == null) mode = LanTunnelManager.Mode.PINGGY_FREE;
 
         if (!LanTunnelManager.isLocalPortOpen(port)) {
-            appendLog("Подсказка: порт " + port + " сейчас еще не слушается. Не забудьте нажать «Открыть для сети» в Minecraft на этом порту.");
+            appendLog(I18n.isEn()
+                    ? "Tip: port " + port + " is not listening yet. Make sure you opened your world to LAN or started your server on this port."
+                    : "Подсказка: порт " + port + " сейчас еще не слушается. Не забудьте нажать «Открыть для сети» в Minecraft на этом порту.");
         }
 
         setControlsLocked(true);
-        addressField.setText("Подключение...");
+        addressField.setText(I18n.isEn() ? "Connecting..." : "Подключение...");
         addressField.setForeground(McTheme.GOLD_BADGE);
         copyBtn.setEnabled(false);
 
@@ -299,7 +317,7 @@ public class OnlineLanPanel extends JPanel {
                         addressField.setForeground(McTheme.ACCENT_GREEN_BRIGHT);
                         copyBtn.setEnabled(true);
                     } else if (!running) {
-                        addressField.setText("Нажмите «Открыть доступ», чтобы получить адрес...");
+                        addressField.setText(I18n.t("lan.addr_idle"));
                         addressField.setForeground(McTheme.TEXT_MUTED);
                         copyBtn.setEnabled(false);
                     }
@@ -314,10 +332,10 @@ public class OnlineLanPanel extends JPanel {
             @Override
             public void onError(String message) {
                 SwingUtilities.invokeLater(() -> {
-                    statusLabel.setText("Ошибка подключения");
+                    statusLabel.setText(I18n.isEn() ? "Connection error" : "Ошибка подключения");
                     JOptionPane.showMessageDialog(OnlineLanPanel.this,
-                            "Не удалось открыть доступ по сети:\n" + message,
-                            "Ошибка сети", JOptionPane.WARNING_MESSAGE);
+                            (I18n.isEn() ? "Failed to open online access:\n" : "Не удалось открыть доступ по сети:\n") + message,
+                            I18n.isEn() ? "Network Error" : "Ошибка сети", JOptionPane.WARNING_MESSAGE);
                 });
             }
         };
@@ -330,10 +348,10 @@ public class OnlineLanPanel extends JPanel {
         boreHostField.setEnabled(!running);
         boreSecretField.setEnabled(!running);
         if (running) {
-            toggleBtn.setText("Закрыть доступ");
+            toggleBtn.setText(I18n.t("lan.close_btn"));
             toggleBtn.setColors(McTheme.DANGER_BTN, McTheme.DANGER_BTN_HOVER);
         } else {
-            toggleBtn.setText("Открыть доступ (LAN)");
+            toggleBtn.setText(I18n.t("lan.open_btn"));
             toggleBtn.setColors(McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
         }
     }
@@ -342,8 +360,8 @@ public class OnlineLanPanel extends JPanel {
         String addr = tunnelManager.getPublicAddress();
         if (addr == null || addr.isEmpty()) return;
         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(addr), null);
-        copyBtn.setText("Скопировано!");
-        Timer t = new Timer(1500, e -> copyBtn.setText("Скопировать"));
+        copyBtn.setText(I18n.t("lan.copied"));
+        Timer t = new Timer(1500, e -> copyBtn.setText(I18n.t("lan.copy")));
         t.setRepeats(false);
         t.start();
     }

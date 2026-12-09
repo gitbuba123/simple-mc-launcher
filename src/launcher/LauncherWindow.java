@@ -59,6 +59,7 @@ public class LauncherWindow extends JFrame {
     private ContentManagerPanel packsPanel;
 
     // Settings Tab Controls
+    private JComboBox<String> langCombo;
     private JCheckBox showOldVersionsCheck;
     private JCheckBox showAprilFoolsCheck;
     private JCheckBox showLogoCheck;
@@ -79,7 +80,7 @@ public class LauncherWindow extends JFrame {
     public LauncherWindow(Config config) {
         this.config = config;
 
-        setTitle("Minecraft Launcher");
+        setTitle("Simple Minecraft Launcher");
         setSize(740, 540);
         setMinimumSize(new Dimension(680, 500));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -110,11 +111,11 @@ public class LauncherWindow extends JFrame {
         // Tab Strip
         JPanel tabStrip = new JPanel(new GridLayout(1, 5, 0, 0));
         tabStrip.setOpaque(false);
-        playTabBtn = new McTheme.McTabButton("Играть");
-        onlineTabBtn = new McTheme.McTabButton("Онлайн");
-        modsTabBtn = new McTheme.McTabButton("Моды (0)");
-        packsTabBtn = new McTheme.McTabButton("Текстурпаки (0)");
-        settingsTabBtn = new McTheme.McTabButton("Настройки");
+        playTabBtn = new McTheme.McTabButton(I18n.t("tab.play"));
+        onlineTabBtn = new McTheme.McTabButton(I18n.t("tab.online"));
+        modsTabBtn = new McTheme.McTabButton(I18n.t("tab.mods") + " (0)");
+        packsTabBtn = new McTheme.McTabButton(I18n.t("tab.packs") + " (0)");
+        settingsTabBtn = new McTheme.McTabButton(I18n.t("tab.settings"));
 
         playTabBtn.addActionListener(e -> switchTab(CARD_PLAY));
         onlineTabBtn.addActionListener(e -> {
@@ -196,7 +197,7 @@ public class LauncherWindow extends JFrame {
                     Font titleFont = new Font("Arial", Font.BOLD, 32);
                     g2.setFont(titleFont);
                     FontMetrics fm = g2.getFontMetrics();
-                    String titleText = "Minecraft Launcher";
+                    String titleText = "Simple Minecraft Launcher";
                     int tx = (w - fm.stringWidth(titleText)) / 2;
                     int ty = (h - fm.getHeight()) / 2 + fm.getAscent();
 
@@ -229,7 +230,7 @@ public class LauncherWindow extends JFrame {
         // Row 0: Account (Skin Head Avatar + Offline Nick / Ely.by Badge + Ely.by Button)
         gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0.0;
         gbc.anchor = GridBagConstraints.WEST;
-        JLabel userLbl = McTheme.createFieldLabel("Аккаунт:");
+        JLabel userLbl = McTheme.createFieldLabel(I18n.t("play.account"));
         userLbl.setPreferredSize(new Dimension(108, 34));
         form.add(userLbl, gbc);
 
@@ -260,7 +261,7 @@ public class LauncherWindow extends JFrame {
             }
         };
         headAvatarComp.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        headAvatarComp.setToolTipText("Скин Ely.by (нажмите, чтобы открыть ely.by/skins)");
+        headAvatarComp.setToolTipText(I18n.t("play.skin_tooltip"));
         headAvatarComp.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -274,7 +275,7 @@ public class LauncherWindow extends JFrame {
 
         usernameField = McTheme.createTextField(config.getUsername(), 18);
         usernameField.setPreferredSize(new Dimension(260, 34));
-        usernameField.setToolTipText("Ник для офлайн-игры (до 16 символов, без пробелов)");
+        usernameField.setToolTipText(I18n.t("play.nick_tooltip"));
         usernameField.addActionListener(e -> {
             refreshSkinAvatarAsync();
             triggerLaunch();
@@ -325,7 +326,7 @@ public class LauncherWindow extends JFrame {
         // Row 1: Version selector + Refresh
         gbc.gridwidth = 1;
         gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0.0;
-        JLabel verLbl = McTheme.createFieldLabel("Версия игры:");
+        JLabel verLbl = McTheme.createFieldLabel(I18n.t("play.version"));
         verLbl.setPreferredSize(new Dimension(108, 32));
         form.add(verLbl, gbc);
 
@@ -334,12 +335,12 @@ public class LauncherWindow extends JFrame {
         McTheme.styleComboBox(versionCombo);
         versionCombo.setPreferredSize(new Dimension(320, 32));
         versionCombo.setRenderer(new VersionCellRenderer());
-        versionCombo.addItem(new MojangAPI.VersionInfo("Загрузка списка версий...", "info", null));
+        versionCombo.addItem(new MojangAPI.VersionInfo(I18n.t("play.loading_versions"), "info", null));
         versionCombo.addActionListener(e -> onVersionSelectionChanged());
         form.add(versionCombo, gbc);
 
         gbc.gridx = 2; gbc.gridy = 1; gbc.weightx = 0.0;
-        refreshVersionsBtn = new McTheme.McButton("Обновить");
+        refreshVersionsBtn = new McTheme.McButton(I18n.t("play.refresh"));
         refreshVersionsBtn.setPreferredSize(new Dimension(96, 32));
         refreshVersionsBtn.addActionListener(e -> loadVersionsAsync());
         form.add(refreshVersionsBtn, gbc);
@@ -347,7 +348,7 @@ public class LauncherWindow extends JFrame {
         // Row 2: Mod loaders box (Forge, OptiFine, Ely.by Skins)
         gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0.0;
         gbc.anchor = GridBagConstraints.WEST;
-        JLabel modLbl = McTheme.createFieldLabel("Модули:");
+        JLabel modLbl = McTheme.createFieldLabel(I18n.t("play.modules"));
         modLbl.setPreferredSize(new Dimension(108, 34));
         form.add(modLbl, gbc);
 
@@ -387,7 +388,7 @@ public class LauncherWindow extends JFrame {
             }
         });
 
-        elySkinsCheckBox = McTheme.createCheckBox("Скины Ely.by", config.isElyMode() || config.isUseElySkins());
+        elySkinsCheckBox = McTheme.createCheckBox(I18n.t("play.skins_ely"), config.isElyMode() || config.isUseElySkins());
         elySkinsCheckBox.setFont(McTheme.FONT_BOLD);
         elySkinsCheckBox.setMargin(new Insets(0, 0, 0, 0));
         elySkinsCheckBox.addActionListener(e -> {
@@ -409,7 +410,7 @@ public class LauncherWindow extends JFrame {
         JPanel metaRow = new JPanel(new BorderLayout(8, 0));
         metaRow.setOpaque(false);
 
-        forceUpdateCheck = McTheme.createCheckBox("Переустановить файлы (Force Update)", config.isForceUpdate());
+        forceUpdateCheck = McTheme.createCheckBox(I18n.t("play.force_update"), config.isForceUpdate());
         forceUpdateCheck.setFont(McTheme.FONT_SMALL);
         forceUpdateCheck.setForeground(McTheme.TEXT_MUTED);
         forceUpdateCheck.setMargin(new Insets(0, 0, 0, 0));
@@ -427,7 +428,7 @@ public class LauncherWindow extends JFrame {
         JPanel quickBar = new JPanel(new GridLayout(1, 2, 10, 0));
         quickBar.setOpaque(false);
 
-        McTheme.McButton quickAddModBtn = new McTheme.McButton("+ Быстро добавить мод");
+        McTheme.McButton quickAddModBtn = new McTheme.McButton(I18n.t("play.quick_mod"));
         quickAddModBtn.setFont(McTheme.FONT_SMALL);
         quickAddModBtn.setPreferredSize(new Dimension(170, 30));
         quickAddModBtn.addActionListener(e -> {
@@ -435,7 +436,7 @@ public class LauncherWindow extends JFrame {
             switchTab(CARD_MODS);
         });
 
-        McTheme.McButton quickAddPackBtn = new McTheme.McButton("+ Добавить текстурпак");
+        McTheme.McButton quickAddPackBtn = new McTheme.McButton(I18n.t("play.quick_pack"));
         quickAddPackBtn.setFont(McTheme.FONT_SMALL);
         quickAddPackBtn.setPreferredSize(new Dimension(170, 30));
         quickAddPackBtn.addActionListener(e -> {
@@ -463,7 +464,7 @@ public class LauncherWindow extends JFrame {
         JPanel btnRow = new JPanel(new BorderLayout(8, 0));
         btnRow.setOpaque(false);
 
-        playButton = new McTheme.McButton("Играть", McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
+        playButton = new McTheme.McButton(I18n.t("play.launch"), McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
         playButton.setFont(McTheme.FONT_PLAY);
         playButton.setPreferredSize(new Dimension(320, 42));
         playButton.addActionListener(e -> triggerLaunch());
@@ -472,13 +473,13 @@ public class LauncherWindow extends JFrame {
         JPanel rightBtns = new JPanel(new GridLayout(1, 2, 8, 0));
         rightBtns.setOpaque(false);
 
-        serverLauncherButton = new McTheme.McButton("Сервер");
+        serverLauncherButton = new McTheme.McButton(I18n.t("play.server"));
         serverLauncherButton.setPreferredSize(new Dimension(108, 42));
-        serverLauncherButton.setToolTipText("Открыть лаунчер серверов Minecraft");
+        serverLauncherButton.setToolTipText(I18n.t("play.server_tooltip"));
         serverLauncherButton.addActionListener(e -> openServerLauncherWindow());
         rightBtns.add(serverLauncherButton);
 
-        openGameDirButton = new McTheme.McButton("Папка игры");
+        openGameDirButton = new McTheme.McButton(I18n.t("play.folder"));
         openGameDirButton.setPreferredSize(new Dimension(118, 42));
         openGameDirButton.addActionListener(e -> openGameFolder());
         rightBtns.add(openGameDirButton);
@@ -486,7 +487,25 @@ public class LauncherWindow extends JFrame {
         btnRow.add(rightBtns, BorderLayout.EAST);
 
         footer.add(btnRow, BorderLayout.SOUTH);
-        panel.add(footer, BorderLayout.SOUTH);
+
+        JPanel bottomWrap = new JPanel(new BorderLayout(0, 6));
+        bottomWrap.setOpaque(false);
+        bottomWrap.add(footer, BorderLayout.CENTER);
+
+        JLabel buyNotice = new JLabel(I18n.t("set.buy_notice"), SwingConstants.CENTER);
+        buyNotice.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        buyNotice.setForeground(new Color(145, 145, 145));
+        buyNotice.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        buyNotice.setToolTipText("https://www.minecraft.net");
+        buyNotice.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                openUrlInBrowser("https://www.minecraft.net/");
+            }
+        });
+        bottomWrap.add(buyNotice, BorderLayout.SOUTH);
+
+        panel.add(bottomWrap, BorderLayout.SOUTH);
 
         return panel;
     }
@@ -506,7 +525,7 @@ public class LauncherWindow extends JFrame {
         cg.anchor = GridBagConstraints.NORTHWEST;
 
         // Section 1: Performance & Weak PC Auto-tuning
-        JLabel secPerf = McTheme.createFieldLabel("Производительность и слабый ПК:");
+        JLabel secPerf = McTheme.createFieldLabel(I18n.t("set.sec_perf"));
         cg.gridy = 0;
         cg.insets = new Insets(0, 2, 4, 0);
         content.add(secPerf, cg);
@@ -525,7 +544,7 @@ public class LauncherWindow extends JFrame {
 
         // Row 0: Performance Preset
         pg.gridx = 0; pg.gridy = 0; pg.weightx = 0.0;
-        JLabel presetLbl = McTheme.createFieldLabel("Профиль запуска:");
+        JLabel presetLbl = McTheme.createFieldLabel(I18n.t("set.preset"));
         presetLbl.setPreferredSize(new Dimension(122, 28));
         perfBox.add(presetLbl, pg);
 
@@ -556,13 +575,13 @@ public class LauncherWindow extends JFrame {
         pg.insets = new Insets(3, 4, 3, 4);
         pg.gridwidth = 1;
         pg.gridx = 0; pg.gridy = 2; pg.weightx = 0.0;
-        JLabel ramLbl = McTheme.createFieldLabel("Память (RAM):");
+        JLabel ramLbl = McTheme.createFieldLabel(I18n.t("set.ram"));
         ramLbl.setPreferredSize(new Dimension(122, 28));
         perfBox.add(ramLbl, pg);
 
         pg.gridx = 1; pg.gridy = 2; pg.weightx = 1.0; pg.gridwidth = 2;
         ramCombo = new JComboBox<>(new String[]{
-                "Авто (рекомендуется)",
+                I18n.t("set.ram_auto"),
                 "512 MB",
                 "768 MB",
                 "1024 MB (1 GB)",
@@ -586,13 +605,13 @@ public class LauncherWindow extends JFrame {
         // Row 3: Custom JVM flags
         pg.gridwidth = 1;
         pg.gridx = 0; pg.gridy = 3; pg.weightx = 0.0;
-        JLabel jvmLbl = McTheme.createFieldLabel("Доп. JVM флаги:");
+        JLabel jvmLbl = McTheme.createFieldLabel(I18n.t("set.jvm"));
         jvmLbl.setPreferredSize(new Dimension(122, 28));
         perfBox.add(jvmLbl, pg);
 
         pg.gridx = 1; pg.gridy = 3; pg.weightx = 1.0; pg.gridwidth = 2;
         customJvmField = McTheme.createTextField(config.getCustomJvmArgs(), 22);
-        customJvmField.setToolTipText("Необязательно: дополнительные аргументы JVM через пробел");
+        customJvmField.setToolTipText(I18n.t("set.jvm_tip"));
         perfBox.add(customJvmField, pg);
 
         // Row 4: Quick auto-pick & optimize options.txt buttons
@@ -601,7 +620,7 @@ public class LauncherWindow extends JFrame {
         JPanel perfBtns = new JPanel(new GridLayout(1, 2, 8, 0));
         perfBtns.setOpaque(false);
 
-        McTheme.McButton autoDetectBtn = new McTheme.McButton("Автоподбор под ПК");
+        McTheme.McButton autoDetectBtn = new McTheme.McButton(I18n.t("set.auto_btn"));
         autoDetectBtn.setFont(McTheme.FONT_SMALL);
         autoDetectBtn.setPreferredSize(new Dimension(160, 28));
         autoDetectBtn.addActionListener(e -> {
@@ -609,10 +628,10 @@ public class LauncherWindow extends JFrame {
             ramCombo.setSelectedIndex(0);
             customJvmField.setText("");
             applySettingsFromTab();
-            settingsStatusLabel.setText("Подобраны оптимальные параметры под ваш ПК");
+            settingsStatusLabel.setText(I18n.t("set.auto_applied"));
         });
 
-        McTheme.McButton optGraphicsBtn = new McTheme.McButton("Оптимизировать графику");
+        McTheme.McButton optGraphicsBtn = new McTheme.McButton(I18n.t("set.opt_gfx_btn"));
         optGraphicsBtn.setFont(McTheme.FONT_SMALL);
         optGraphicsBtn.setPreferredSize(new Dimension(180, 28));
         optGraphicsBtn.addActionListener(e -> runOptimizeGraphicsForLowEnd());
@@ -625,67 +644,84 @@ public class LauncherWindow extends JFrame {
         cg.insets = new Insets(0, 0, 10, 0);
         content.add(perfBox, cg);
 
-        // Section 2: Version Filters & Look
-        JLabel sec1 = McTheme.createFieldLabel("Список версий и интерфейс:");
+        // Section 2: Version Filters & Interface (incl. Language switcher)
+        JLabel sec1 = McTheme.createFieldLabel(I18n.t("set.sec_ver"));
         cg.gridy = 2;
         cg.insets = new Insets(0, 2, 4, 0);
         content.add(sec1, cg);
 
-        JPanel filterBox = new JPanel(new GridLayout(4, 1, 0, 3));
+        JPanel filterBox = new JPanel(new GridBagLayout());
         filterBox.setBackground(McTheme.SURFACE_RECESSED);
         filterBox.setBorder(new CompoundBorder(
                 McTheme.createRecessedBorder(),
                 new EmptyBorder(6, 10, 6, 10)
         ));
 
-        showOldVersionsCheck = McTheme.createCheckBox(
-                "Показывать старые версии (Beta, Alpha, Infdev, Indev, Classic, Pre-Classic)",
-                config.isShowOldVersions());
+        GridBagConstraints fg = new GridBagConstraints();
+        fg.fill = GridBagConstraints.HORIZONTAL;
+        fg.anchor = GridBagConstraints.WEST;
+        fg.insets = new Insets(2, 2, 4, 2);
+
+        // Language row
+        fg.gridx = 0; fg.gridy = 0; fg.weightx = 0.0; fg.gridwidth = 1;
+        JLabel langLbl = McTheme.createFieldLabel(I18n.t("set.lang"));
+        langLbl.setPreferredSize(new Dimension(126, 26));
+        filterBox.add(langLbl, fg);
+
+        fg.gridx = 1; fg.gridy = 0; fg.weightx = 1.0;
+        langCombo = new JComboBox<>(new String[]{"Русский", "English"});
+        McTheme.styleComboBox(langCombo);
+        langCombo.setPreferredSize(new Dimension(200, 26));
+        langCombo.setSelectedIndex(I18n.isEn() ? 1 : 0);
+        langCombo.addActionListener(e -> onLanguageChanged());
+        filterBox.add(langCombo, fg);
+
+        fg.insets = new Insets(2, 0, 2, 0);
+        fg.gridx = 0; fg.gridwidth = 2; fg.weightx = 1.0;
+
+        showOldVersionsCheck = McTheme.createCheckBox(I18n.t("set.show_old"), config.isShowOldVersions());
         showOldVersionsCheck.addActionListener(e -> {
             config.setShowOldVersions(showOldVersionsCheck.isSelected());
             config.save();
-            settingsStatusLabel.setText("Список версий обновляется...");
+            settingsStatusLabel.setText(I18n.t("set.updating_list"));
             loadVersionsAsync();
         });
+        fg.gridy = 1;
+        filterBox.add(showOldVersionsCheck, fg);
 
-        showAprilFoolsCheck = McTheme.createCheckBox(
-                "Показывать первоапрельские версии (Minecraft 2.0, 15w14a)",
-                config.isShowAprilFools());
+        showAprilFoolsCheck = McTheme.createCheckBox(I18n.t("set.show_april"), config.isShowAprilFools());
         showAprilFoolsCheck.addActionListener(e -> {
             config.setShowAprilFools(showAprilFoolsCheck.isSelected());
             config.save();
-            settingsStatusLabel.setText("Список версий обновляется...");
+            settingsStatusLabel.setText(I18n.t("set.updating_list"));
             loadVersionsAsync();
         });
+        fg.gridy = 2;
+        filterBox.add(showAprilFoolsCheck, fg);
 
-        showLogoCheck = McTheme.createCheckBox(
-                "Показывать каменный логотип MINECRAFT сверху",
-                config.isShowLogo());
+        showLogoCheck = McTheme.createCheckBox(I18n.t("set.show_logo"), config.isShowLogo());
         showLogoCheck.addActionListener(e -> {
             config.setShowLogo(showLogoCheck.isSelected());
             config.save();
             headerComp.repaint();
         });
+        fg.gridy = 3;
+        filterBox.add(showLogoCheck, fg);
 
-        minimizeOnLaunchCheck = McTheme.createCheckBox(
-                "Сворачивать лаунчер при запуске игры и открывать после закрытия",
-                config.isMinimizeOnLaunch());
+        minimizeOnLaunchCheck = McTheme.createCheckBox(I18n.t("set.minimize"), config.isMinimizeOnLaunch());
         minimizeOnLaunchCheck.addActionListener(e -> {
             config.setMinimizeOnLaunch(minimizeOnLaunchCheck.isSelected());
             config.save();
         });
-
-        filterBox.add(showOldVersionsCheck);
-        filterBox.add(showAprilFoolsCheck);
-        filterBox.add(showLogoCheck);
-        filterBox.add(minimizeOnLaunchCheck);
+        fg.gridy = 4;
+        filterBox.add(minimizeOnLaunchCheck, fg);
 
         cg.gridy = 3;
         cg.insets = new Insets(0, 0, 10, 0);
         content.add(filterBox, cg);
 
         // Section 3: Game Dir & Java Path
-        JLabel sec2 = McTheme.createFieldLabel("Папки и Java:");
+        JLabel sec2 = McTheme.createFieldLabel(I18n.t("set.sec_paths"));
         cg.gridy = 4;
         cg.insets = new Insets(0, 2, 4, 0);
         content.add(sec2, cg);
@@ -704,7 +740,7 @@ public class LauncherWindow extends JFrame {
 
         // Game Dir
         g.gridx = 0; g.gridy = 0; g.weightx = 0.0;
-        JLabel dirLbl = McTheme.createFieldLabel("Папка игры:");
+        JLabel dirLbl = McTheme.createFieldLabel(I18n.t("set.game_dir"));
         dirLbl.setPreferredSize(new Dimension(122, 28));
         sysBox.add(dirLbl, g);
 
@@ -713,7 +749,7 @@ public class LauncherWindow extends JFrame {
         sysBox.add(gameDirField, g);
 
         g.gridx = 2; g.gridy = 0; g.weightx = 0.0;
-        McTheme.McButton browseDirBtn = new McTheme.McButton("Обзор");
+        McTheme.McButton browseDirBtn = new McTheme.McButton(I18n.t("set.browse"));
         browseDirBtn.setPreferredSize(new Dimension(80, 28));
         browseDirBtn.addActionListener(e -> {
             JFileChooser fc = new JFileChooser(new File(gameDirField.getText()));
@@ -726,17 +762,17 @@ public class LauncherWindow extends JFrame {
 
         // Java Path
         g.gridx = 0; g.gridy = 1; g.weightx = 0.0;
-        JLabel javaLbl = McTheme.createFieldLabel("Путь к Java:");
+        JLabel javaLbl = McTheme.createFieldLabel(I18n.t("set.java_path"));
         javaLbl.setPreferredSize(new Dimension(122, 28));
         sysBox.add(javaLbl, g);
 
         g.gridx = 1; g.gridy = 1; g.weightx = 1.0;
         javaPathField = McTheme.createTextField(config.getJavaPath(), 22);
-        javaPathField.setToolTipText("Укажите 'auto' для автоматической Java 8");
+        javaPathField.setToolTipText(I18n.isEn() ? "Use 'auto' for automatic Java 8" : "Укажите 'auto' для автоматической Java 8");
         sysBox.add(javaPathField, g);
 
         g.gridx = 2; g.gridy = 1; g.weightx = 0.0;
-        McTheme.McButton browseJavaBtn = new McTheme.McButton("Обзор");
+        McTheme.McButton browseJavaBtn = new McTheme.McButton(I18n.t("set.browse"));
         browseJavaBtn.setPreferredSize(new Dimension(80, 28));
         browseJavaBtn.addActionListener(e -> {
             JFileChooser fc = new JFileChooser();
@@ -748,10 +784,26 @@ public class LauncherWindow extends JFrame {
         sysBox.add(browseJavaBtn, g);
 
         cg.gridy = 5;
-        cg.insets = new Insets(0, 0, 0, 0);
+        cg.insets = new Insets(0, 0, 8, 0);
         content.add(sysBox, cg);
 
+        // Legal / Purchase Notice Box
+        JLabel buyInfo = new JLabel(I18n.t("set.buy_notice"));
+        buyInfo.setFont(McTheme.FONT_SMALL);
+        buyInfo.setForeground(McTheme.GOLD_BADGE);
+        buyInfo.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        buyInfo.setBorder(new EmptyBorder(2, 4, 2, 4));
+        buyInfo.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                openUrlInBrowser("https://www.minecraft.net/");
+            }
+        });
         cg.gridy = 6;
+        cg.insets = new Insets(0, 0, 4, 0);
+        content.add(buyInfo, cg);
+
+        cg.gridy = 7;
         cg.weighty = 1.0;
         content.add(Box.createVerticalGlue(), cg);
 
@@ -771,11 +823,11 @@ public class LauncherWindow extends JFrame {
         JPanel leftBtns = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         leftBtns.setOpaque(false);
 
-        McTheme.McButton saveBtn = new McTheme.McButton("Сохранить настройки", McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
+        McTheme.McButton saveBtn = new McTheme.McButton(I18n.t("set.save"), McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
         saveBtn.addActionListener(e -> applySettingsFromTab());
         leftBtns.add(saveBtn);
 
-        McTheme.McButton resetBtn = new McTheme.McButton("Сбросить пути");
+        McTheme.McButton resetBtn = new McTheme.McButton(I18n.t("set.reset"));
         resetBtn.addActionListener(e -> {
             gameDirField.setText(Config.getDefaultGameDir());
             javaPathField.setText("auto");
@@ -788,7 +840,7 @@ public class LauncherWindow extends JFrame {
 
         footer.add(leftBtns, BorderLayout.WEST);
 
-        settingsStatusLabel = McTheme.createMutedLabel("Все версии до 1.12.2 работают на Java 8");
+        settingsStatusLabel = McTheme.createMutedLabel(I18n.isEn() ? "All versions up to 1.12.2 run on Java 8" : "Все версии до 1.12.2 работают на Java 8");
         settingsStatusLabel.setHorizontalAlignment(SwingConstants.RIGHT);
         footer.add(settingsStatusLabel, BorderLayout.EAST);
 
@@ -798,24 +850,52 @@ public class LauncherWindow extends JFrame {
         return panel;
     }
 
+    private void onLanguageChanged() {
+        String chosen = (langCombo.getSelectedIndex() == 1) ? "en" : "ru";
+        if (chosen.equalsIgnoreCase(config.getLanguage())) {
+            return;
+        }
+        config.setLanguage(chosen);
+        config.save();
+        if (onlinePanel != null && onlinePanel.isTunnelRunning()) {
+            settingsStatusLabel.setText(I18n.isEn()
+                    ? "Language saved. Stop tunnel or restart to apply."
+                    : "Язык сохранен. Остановите туннель или перезапустите лаунчер.");
+            return;
+        }
+        Point loc = getLocation();
+        Dimension sz = getSize();
+        if (onlinePanel != null) {
+            onlinePanel.shutdown();
+        }
+        LauncherWindow fresh = new LauncherWindow(config);
+        fresh.setSize(sz);
+        fresh.setLocation(loc);
+        fresh.openSettingsTab();
+        fresh.setVisible(true);
+        dispose();
+    }
+
+    public void openSettingsTab() {
+        switchTab(CARD_SETTINGS);
+    }
+
     private void runOptimizeGraphicsForLowEnd() {
         int res = JOptionPane.showConfirmDialog(
                 this,
-                "Оптимизировать настройки графики игры для слабого ПК?\n\n"
-                        + "Будут снижены: дальность прорисовки (4 чанка), быстрая графика,\n"
-                        + "отключены облака, мягкое освещение, тени сущностей и включен VBO.\n"
-                        + "Управление, язык и громкость звука останутся без изменений.",
-                "Оптимизация графики",
+                I18n.t("set.opt_confirm_msg"),
+                I18n.t("set.opt_confirm_title"),
                 JOptionPane.YES_NO_OPTION
         );
         if (res != JOptionPane.YES_OPTION) return;
         try {
             String msg = PerformanceProfile.optimizeGameOptionsForLowEnd(new File(config.getGameDir()));
-            settingsStatusLabel.setText("Графика оптимизирована");
-            JOptionPane.showMessageDialog(this, msg, "Готово", JOptionPane.INFORMATION_MESSAGE);
+            settingsStatusLabel.setText(I18n.isEn() ? "Graphics optimized" : "Графика оптимизирована");
+            JOptionPane.showMessageDialog(this, msg, I18n.t("set.done"), JOptionPane.INFORMATION_MESSAGE);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Не удалось обновить настройки:\n" + ex.getMessage(),
-                    "Ошибка", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this,
+                    (I18n.isEn() ? "Failed to update settings:\n" : "Не удалось обновить настройки:\n") + ex.getMessage(),
+                    I18n.t("set.err"), JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -887,7 +967,7 @@ public class LauncherWindow extends JFrame {
         packsPanel.refresh();
         updateHardwareHintLabel();
         updateSummaryStrip();
-        settingsStatusLabel.setText("Настройки сохранены");
+        settingsStatusLabel.setText(I18n.t("set.saved"));
 
         if (!oldDir.equalsIgnoreCase(config.getGameDir())) {
             loadVersionsAsync();
@@ -897,8 +977,8 @@ public class LauncherWindow extends JFrame {
     private void updateContentCounters() {
         int mCount = modsPanel != null ? modsPanel.getItemCount() : 0;
         int pCount = packsPanel != null ? packsPanel.getItemCount() : 0;
-        modsTabBtn.setText("Моды (" + mCount + ")");
-        packsTabBtn.setText("Текстурпаки (" + pCount + ")");
+        modsTabBtn.setText(I18n.t("tab.mods") + " (" + mCount + ")");
+        packsTabBtn.setText(I18n.t("tab.packs") + " (" + pCount + ")");
         updateSummaryStrip();
     }
 
@@ -910,14 +990,16 @@ public class LauncherWindow extends JFrame {
         int effRam = PerformanceProfile.resolveEffectiveRamMb(config, hardwareInfo, withForge);
         PerformanceProfile.Preset effPreset = PerformanceProfile.resolveEffectivePreset(
                 PerformanceProfile.Preset.fromId(config.getPerformancePreset()), hardwareInfo);
-        summaryLabel.setText(effRam + " MB (" + PerformanceProfile.getShortPresetName(effPreset) + ")  |  Моды: " + mCount + "  |  Паки: " + pCount);
+        summaryLabel.setText(effRam + " MB (" + PerformanceProfile.getShortPresetName(effPreset) + ")  |  "
+                + I18n.t("play.summary_mods") + ": " + mCount + "  |  "
+                + I18n.t("play.summary_packs") + ": " + pCount);
         updateHardwareHintLabel();
     }
 
     private void loadVersionsAsync() {
         refreshVersionsBtn.setEnabled(false);
         if (!isLaunching) {
-            progressBar.setProgress(0, "Обновление списка версий...");
+            progressBar.setProgress(0, I18n.t("play.updating_versions"));
         }
         new Thread(() -> {
             List<MojangAPI.VersionInfo> versions = MojangAPI.fetchVersionList(
@@ -950,10 +1032,10 @@ public class LauncherWindow extends JFrame {
                 onVersionSelectionChanged();
                 refreshVersionsBtn.setEnabled(true);
                 if (!isLaunching) {
-                    progressBar.setProgress(0, "Готов к запуску (" + versions.size() + " верс.)");
+                    progressBar.setProgress(0, I18n.t("play.ready") + " (" + versions.size() + " " + I18n.t("play.versions_short") + ")");
                 }
                 if (settingsStatusLabel != null) {
-                    settingsStatusLabel.setText("Загружено версий: " + versions.size());
+                    settingsStatusLabel.setText(I18n.tf("set.loaded_vers", versions.size()));
                 }
             });
         }).start();
@@ -977,13 +1059,13 @@ public class LauncherWindow extends JFrame {
                 forgeCheckBox.setEnabled(true);
                 forgeCheckBox.setSelected(config.isUseForge());
                 forgeCheckBox.setText("Forge");
-                forgeCheckBox.setToolTipText("Включить Forge для " + selected.baseVersion);
+                forgeCheckBox.setToolTipText(I18n.tf("play.forge_on", selected.baseVersion));
                 forgeCheckBox.setForeground(McTheme.GOLD_BADGE);
             } else {
                 forgeCheckBox.setEnabled(false);
                 forgeCheckBox.setSelected(false);
                 forgeCheckBox.setText("Forge");
-                forgeCheckBox.setToolTipText("Forge недоступен для " + selected.id);
+                forgeCheckBox.setToolTipText(I18n.tf("play.forge_off", selected.id));
                 forgeCheckBox.setForeground(McTheme.TEXT_DISABLED);
             }
 
@@ -1007,20 +1089,20 @@ public class LauncherWindow extends JFrame {
                 optiFineCheckBox.setEnabled(false);
                 optiFineCheckBox.setSelected(false);
                 optiFineCheckBox.setText("OptiFine");
-                optiFineCheckBox.setToolTipText(selected == null ? "OptiFine недоступен"
-                        : "OptiFine недоступен для " + selected.id);
+                optiFineCheckBox.setToolTipText(selected == null ? "OptiFine"
+                        : I18n.tf("play.of_off", selected.id));
                 optiFineCheckBox.setForeground(McTheme.TEXT_DISABLED);
             } else if (!forgeCheckBox.isEnabled() || !forgeCheckBox.isSelected()) {
                 optiFineCheckBox.setEnabled(false);
                 optiFineCheckBox.setSelected(false);
                 optiFineCheckBox.setText("OptiFine");
-                optiFineCheckBox.setToolTipText("Сначала включите Forge");
+                optiFineCheckBox.setToolTipText(I18n.t("play.of_need_forge"));
                 optiFineCheckBox.setForeground(McTheme.TEXT_DISABLED);
             } else {
                 optiFineCheckBox.setEnabled(true);
                 optiFineCheckBox.setSelected(config.isUseOptiFine());
                 optiFineCheckBox.setText("OptiFine");
-                optiFineCheckBox.setToolTipText("Включить OptiFine для " + selected.baseVersion);
+                optiFineCheckBox.setToolTipText(I18n.tf("play.of_on", selected.baseVersion));
                 optiFineCheckBox.setForeground(McTheme.BLUE_BADGE);
             }
         } finally {
@@ -1085,7 +1167,7 @@ public class LauncherWindow extends JFrame {
 
         MojangAPI.VersionInfo selected = (MojangAPI.VersionInfo) versionCombo.getSelectedItem();
         if (selected == null || "info".equals(selected.type)) {
-            JOptionPane.showMessageDialog(this, "Пожалуйста, выберите версию Minecraft!", "Ошибка", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, I18n.t("play.select_version"), I18n.t("set.err"), JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -1093,10 +1175,8 @@ public class LauncherWindow extends JFrame {
             String rawNick = usernameField.getText().trim();
             if (rawNick.length() > 16) {
                 JOptionPane.showMessageDialog(this,
-                        "Ник слишком длинный (" + rawNick.length() + " символов)!\n"
-                                + "Minecraft поддерживает максимум 16 символов (иначе выкидывает при игре по сети).\n"
-                                + "Сократите ник до 16 символов.",
-                        "Слишком длинный ник", JOptionPane.WARNING_MESSAGE);
+                        I18n.tf("play.nick_too_long_msg", rawNick.length()),
+                        I18n.t("play.nick_too_long_title"), JOptionPane.WARNING_MESSAGE);
                 usernameField.requestFocusInWindow();
                 return;
             }
@@ -1109,7 +1189,7 @@ public class LauncherWindow extends JFrame {
 
         isLaunching = true;
         setControlsEnabled(false);
-        progressBar.setProgress(2, "Запуск подготовки...");
+        progressBar.setProgress(2, I18n.t("play.preparing"));
 
         GameLauncher.launch(config, selected, launchForge, launchOptiFine, new GameLauncher.LaunchCallback() {
             @Override
@@ -1122,10 +1202,10 @@ public class LauncherWindow extends JFrame {
                 SwingUtilities.invokeLater(() -> {
                     isLaunching = false;
                     setControlsEnabled(true);
-                    progressBar.setProgress(0, "Ошибка запуска");
+                    progressBar.setProgress(0, I18n.t("play.err_launch"));
                     JOptionPane.showMessageDialog(LauncherWindow.this,
-                            "Не удалось запустить игру:\n" + error,
-                            "Ошибка запуска", JOptionPane.ERROR_MESSAGE);
+                            (I18n.isEn() ? "Failed to launch game:\n" : "Не удалось запустить игру:\n") + error,
+                            I18n.t("play.err_launch"), JOptionPane.ERROR_MESSAGE);
                 });
             }
 
@@ -1141,7 +1221,7 @@ public class LauncherWindow extends JFrame {
                         isLaunching = false;
                         setControlsEnabled(true);
                         modsPanel.refresh();
-                        progressBar.setProgress(0, "Игра запущена!");
+                        progressBar.setProgress(0, I18n.t("play.launched"));
                         if (config.isMinimizeOnLaunch()) {
                             setState(Frame.ICONIFIED);
                         }
@@ -1164,7 +1244,7 @@ public class LauncherWindow extends JFrame {
                         requestFocus();
                     }
                     if (exitCode == 0) {
-                        progressBar.setProgress(0, "Игра закрыта. Готов к запуску.");
+                        progressBar.setProgress(0, I18n.t("play.closed"));
                     }
                 });
             }
@@ -1175,7 +1255,7 @@ public class LauncherWindow extends JFrame {
                     setState(Frame.NORMAL);
                     setVisible(true);
                     toFront();
-                    progressBar.setProgress(0, "Игра завершилась с ошибкой (код " + exitCode + ")");
+                    progressBar.setProgress(0, I18n.tf("play.err_crashed", exitCode));
                     showCrashDialog(exitCode, logOrCrashFile, logsFolder, snippet);
                 });
             }
@@ -1183,7 +1263,7 @@ public class LauncherWindow extends JFrame {
     }
 
     public void showCrashDialog(int exitCode, File logOrCrashFile, File logsFolder, String snippet) {
-        JDialog dialog = new JDialog(this, "Игра вылетела", true);
+        JDialog dialog = new JDialog(this, I18n.t("crash.title"), true);
         dialog.setSize(580, 380);
         dialog.setLocationRelativeTo(this);
         dialog.setResizable(true);
@@ -1198,13 +1278,13 @@ public class LauncherWindow extends JFrame {
         JPanel top = new JPanel(new GridLayout(2, 1, 0, 3));
         top.setOpaque(false);
 
-        JLabel title = new JLabel("Minecraft завершился с ошибкой (код " + exitCode + ")");
+        JLabel title = new JLabel(I18n.tf("crash.heading", exitCode));
         title.setFont(new Font("Segoe UI", Font.BOLD, 15));
         title.setForeground(new Color(240, 110, 110));
         top.add(title);
 
         String fileHint = logOrCrashFile != null ? logOrCrashFile.getName() : "launcher_game.log";
-        JLabel sub = McTheme.createMutedLabel("Открыть файл логов (" + fileHint + "), чтобы посмотреть причину вылета?");
+        JLabel sub = McTheme.createMutedLabel(I18n.tf("crash.prompt", fileHint));
         top.add(sub);
         root.add(top, BorderLayout.NORTH);
 
@@ -1225,31 +1305,31 @@ public class LauncherWindow extends JFrame {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
 
-        McTheme.McButton openLogBtn = new McTheme.McButton("Открыть лог", McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
+        McTheme.McButton openLogBtn = new McTheme.McButton(I18n.t("crash.open_log"), McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
         openLogBtn.addActionListener(e -> {
             if (logOrCrashFile != null && logOrCrashFile.exists()) {
                 try {
                     Desktop.getDesktop().open(logOrCrashFile);
                 } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(dialog, "Не удалось открыть файл:\n" + logOrCrashFile.getAbsolutePath(),
-                            "Ошибка", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(dialog, logOrCrashFile.getAbsolutePath(),
+                            I18n.t("set.err"), JOptionPane.ERROR_MESSAGE);
                 }
             }
             dialog.dispose();
         });
 
-        McTheme.McButton openFolderBtn = new McTheme.McButton("Папка логов");
+        McTheme.McButton openFolderBtn = new McTheme.McButton(I18n.t("crash.open_folder"));
         openFolderBtn.addActionListener(e -> {
             File dir = logsFolder != null && logsFolder.exists() ? logsFolder : new File(config.getGameDir());
             try {
                 Desktop.getDesktop().open(dir);
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(dialog, "Не удалось открыть папку:\n" + dir.getAbsolutePath(),
-                        "Ошибка", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(dialog, dir.getAbsolutePath(),
+                        I18n.t("set.err"), JOptionPane.ERROR_MESSAGE);
             }
         });
 
-        McTheme.McButton closeBtn = new McTheme.McButton("Закрыть");
+        McTheme.McButton closeBtn = new McTheme.McButton(I18n.t("crash.close"));
         closeBtn.addActionListener(e -> dialog.dispose());
 
         buttons.add(openLogBtn);
@@ -1285,12 +1365,12 @@ public class LauncherWindow extends JFrame {
             if (config.isElyMode()) {
                 elyAccountLabel.setText(config.getElyUsername());
                 accountFieldLayout.show(accountFieldHolder, "ELY");
-                elyAuthBtn.setText("Выйти");
+                elyAuthBtn.setText(I18n.t("play.logout"));
                 elyAuthBtn.setColors(McTheme.DANGER_BTN, McTheme.DANGER_BTN_HOVER);
                 elySkinsCheckBox.setSelected(true);
                 elySkinsCheckBox.setEnabled(false);
                 elySkinsCheckBox.setForeground(McTheme.ACCENT_GREEN_BRIGHT);
-                elySkinsCheckBox.setToolTipText("Включено автоматически для аккаунта Ely.by");
+                elySkinsCheckBox.setToolTipText(I18n.t("play.skins_auto"));
             } else {
                 accountFieldLayout.show(accountFieldHolder, "OFFLINE");
                 elyAuthBtn.setText("Ely.by");
@@ -1298,7 +1378,7 @@ public class LauncherWindow extends JFrame {
                 elySkinsCheckBox.setEnabled(!isLaunching);
                 elySkinsCheckBox.setSelected(config.isUseElySkins());
                 elySkinsCheckBox.setForeground(McTheme.ACCENT_GREEN_BRIGHT);
-                elySkinsCheckBox.setToolTipText("Загружать скины с ely.by по нику для версий 1.7.2 - 1.12.2");
+                elySkinsCheckBox.setToolTipText(I18n.t("play.skins_tip"));
             }
         } finally {
             updatingModChecks = prev;
@@ -1336,7 +1416,7 @@ public class LauncherWindow extends JFrame {
     }
 
     public void showElyLoginDialog() {
-        JDialog dialog = new JDialog(this, "Вход в Ely.by", true);
+        JDialog dialog = new JDialog(this, I18n.t("ely.title"), true);
         dialog.setSize(430, 305);
         dialog.setLocationRelativeTo(this);
         dialog.setResizable(false);
@@ -1350,11 +1430,11 @@ public class LauncherWindow extends JFrame {
 
         JPanel header = new JPanel(new GridLayout(2, 1, 0, 2));
         header.setOpaque(false);
-        JLabel title = new JLabel("Вход в аккаунт Ely.by");
+        JLabel title = new JLabel(I18n.t("ely.heading"));
         title.setFont(new Font("Segoe UI", Font.BOLD, 15));
         title.setForeground(McTheme.ACCENT_GREEN_BRIGHT);
         header.add(title);
-        header.add(McTheme.createMutedLabel("Скины и плащи будут видны вам и друзьям (1.7.2 - 1.12.2)"));
+        header.add(McTheme.createMutedLabel(I18n.t("ely.subtitle")));
         root.add(header, BorderLayout.NORTH);
 
         JPanel form = new JPanel(new GridBagLayout());
@@ -1365,13 +1445,13 @@ public class LauncherWindow extends JFrame {
         g.anchor = GridBagConstraints.WEST;
 
         g.gridx = 0; g.gridy = 0; g.weightx = 0.0;
-        form.add(McTheme.createFieldLabel("Ник / Email:"), g);
+        form.add(McTheme.createFieldLabel(I18n.t("ely.login_lbl")), g);
         g.gridx = 1; g.weightx = 1.0;
         JTextField loginField = McTheme.createTextField(config.getUsername(), 20);
         form.add(loginField, g);
 
         g.gridx = 0; g.gridy = 1; g.weightx = 0.0;
-        form.add(McTheme.createFieldLabel("Пароль:"), g);
+        form.add(McTheme.createFieldLabel(I18n.t("ely.pass_lbl")), g);
         g.gridx = 1; g.weightx = 1.0;
         JPasswordField passField = new JPasswordField(20);
         passField.setFont(McTheme.FONT_REGULAR);
@@ -1385,14 +1465,14 @@ public class LauncherWindow extends JFrame {
         form.add(passField, g);
 
         g.gridx = 0; g.gridy = 2; g.weightx = 0.0;
-        form.add(McTheme.createFieldLabel("Код 2FA:"), g);
+        form.add(McTheme.createFieldLabel(I18n.t("ely.totp_lbl")), g);
         g.gridx = 1; g.weightx = 1.0;
         JTextField totpField = McTheme.createTextField("", 10);
-        totpField.setToolTipText("Оставьте пустым, если двухфакторная защита не включена");
+        totpField.setToolTipText(I18n.t("ely.totp_hint"));
         form.add(totpField, g);
 
         g.gridx = 0; g.gridy = 3; g.gridwidth = 2;
-        JLabel statusLbl = McTheme.createMutedLabel("Код 2FA нужен только если включена двухфакторная защита.");
+        JLabel statusLbl = McTheme.createMutedLabel(I18n.t("ely.totp_hint"));
         form.add(statusLbl, g);
 
         root.add(form, BorderLayout.CENTER);
@@ -1400,7 +1480,7 @@ public class LauncherWindow extends JFrame {
         JPanel footer = new JPanel(new BorderLayout(6, 0));
         footer.setOpaque(false);
 
-        McTheme.McButton regBtn = new McTheme.McButton("Регистрация / Скины");
+        McTheme.McButton regBtn = new McTheme.McButton(I18n.t("ely.reg_btn"));
         regBtn.setFont(McTheme.FONT_SMALL);
         regBtn.addActionListener(e -> openUrlInBrowser(ElyAuthService.ELY_REGISTER_URL));
         footer.add(regBtn, BorderLayout.WEST);
@@ -1408,8 +1488,8 @@ public class LauncherWindow extends JFrame {
         JPanel rightBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         rightBtns.setOpaque(false);
 
-        McTheme.McButton loginBtn = new McTheme.McButton("Войти", McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
-        McTheme.McButton cancelBtn = new McTheme.McButton("Отмена");
+        McTheme.McButton loginBtn = new McTheme.McButton(I18n.t("ely.signin_btn"), McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
+        McTheme.McButton cancelBtn = new McTheme.McButton(I18n.t("ely.cancel_btn"));
         cancelBtn.addActionListener(e -> dialog.dispose());
 
         ActionListener doLogin = ev -> {
@@ -1418,7 +1498,7 @@ public class LauncherWindow extends JFrame {
             String totp = totpField.getText().trim();
             loginBtn.setEnabled(false);
             statusLbl.setForeground(McTheme.TEXT_MUTED);
-            statusLbl.setText("Авторизация на Ely.by...");
+            statusLbl.setText(I18n.t("ely.working"));
 
             new Thread(() -> {
                 try {

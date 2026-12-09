@@ -36,7 +36,7 @@ public class PerformanceProfile {
 
         @Override
         public String toString() {
-            return label;
+            return I18n.t("perf." + id);
         }
     }
 
@@ -53,10 +53,11 @@ public class PerformanceProfile {
 
         public String formatRamGb() {
             double gb = totalRamMb / 1024.0;
+            String unit = I18n.isEn() ? " GB" : " ГБ";
             if (Math.abs(gb - Math.round(gb)) < 0.15) {
-                return Math.round(gb) + " ГБ";
+                return Math.round(gb) + unit;
             }
-            return String.format(Locale.US, "%.1f ГБ", gb);
+            return String.format(Locale.US, "%.1f" + unit, gb);
         }
     }
 
@@ -146,31 +147,28 @@ public class PerformanceProfile {
     }
 
     public static String getShortPresetName(Preset p) {
-        switch (p) {
-            case POTATO: return "Очень слабый ПК";
-            case LOW_END: return "Слабый ПК";
-            case STANDARD: return "Стандартный";
-            case CUSTOM: return "Ручной";
-            default: return "Авто";
-        }
+        return I18n.t("perf.short." + p.id);
     }
 
     public static String describeActiveSetup(Config config, HardwareInfo hw, boolean withForge) {
         Preset selected = Preset.fromId(config.getPerformancePreset());
         Preset effective = resolveEffectivePreset(selected, hw);
         int ram = resolveEffectiveRamMb(config, hw, withForge);
+        boolean en = I18n.isEn();
         String gcName;
         if (effective == Preset.POTATO) {
-            gcName = "CMS + экономия ОЗУ";
+            gcName = en ? "CMS + low RAM" : "CMS + экономия ОЗУ";
         } else if (effective == Preset.LOW_END || effective == Preset.STANDARD) {
             gcName = "G1GC";
         } else {
-            gcName = "ручные флаги";
+            gcName = en ? "manual flags" : "ручные флаги";
         }
         String prefix = selected == Preset.AUTO
-                ? "Автоподбор: " + getShortPresetName(effective)
+                ? (en ? "Auto: " : "Автоподбор: ") + getShortPresetName(effective)
                 : getShortPresetName(effective);
-        return "ПК: " + hw.formatRamGb() + " ОЗУ, " + hw.cpuCores + " яд. -> " + prefix + " (" + ram + " MB, " + gcName + ")";
+        return en
+                ? "PC: " + hw.formatRamGb() + " RAM, " + hw.cpuCores + " cores -> " + prefix + " (" + ram + " MB, " + gcName + ")"
+                : "ПК: " + hw.formatRamGb() + " ОЗУ, " + hw.cpuCores + " яд. -> " + prefix + " (" + ram + " MB, " + gcName + ")";
     }
 
     public static List<String> buildJvmArgs(Config config, HardwareInfo hw, boolean withForge) {
@@ -277,6 +275,11 @@ public class PerformanceProfile {
             patchedOf = true;
         }
 
+        if (I18n.isEn()) {
+            return patchedOf
+                    ? "Optimized options.txt and optionsof.txt (4 chunks render distance, Fast graphics, VBO, Fast Render)."
+                    : "Optimized options.txt (4 chunks render distance, Fast graphics, clouds & shadows off, VBO).";
+        }
         return patchedOf
                 ? "Оптимизированы options.txt и optionsof.txt (дальность 4 чанка, быстрая графика, VBO, Fast Render)."
                 : "Оптимизирован options.txt (дальность 4 чанка, быстрая графика, без облаков и теней, VBO).";

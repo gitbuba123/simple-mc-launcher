@@ -38,13 +38,13 @@ public class ContentManagerPanel extends JPanel {
                 n = n.substring(0, n.length() - ".disabled".length());
             }
             if (managedAuto && n.startsWith("_launcher_OptiFine_")) {
-                return n.substring("_launcher_".length()) + " (авто)";
+                return n.substring("_launcher_".length()) + (I18n.isEn() ? " (auto)" : " (авто)");
             }
             return n;
         }
 
         public String getSizeLabel() {
-            if (file.isDirectory()) return "Папка";
+            if (file.isDirectory()) return I18n.t("content.dir_size");
             long bytes = file.length();
             if (bytes >= 1024 * 1024) {
                 return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
@@ -81,7 +81,7 @@ public class ContentManagerPanel extends JPanel {
         JPanel leftInfo = new JPanel(new GridLayout(2, 1, 0, 2));
         leftInfo.setOpaque(false);
 
-        JLabel title = new JLabel(mode == Mode.MODS ? "Установленные моды" : "Текстурпаки и ресурспаки");
+        JLabel title = new JLabel(mode == Mode.MODS ? I18n.t("content.mods_title") : I18n.t("content.packs_title"));
         title.setFont(new Font("Segoe UI", Font.BOLD, 14));
         title.setForeground(McTheme.TEXT_PRIMARY);
         leftInfo.add(title);
@@ -92,8 +92,8 @@ public class ContentManagerPanel extends JPanel {
 
         if (mode == Mode.PACKS) {
             packFolderCombo = new JComboBox<>(new String[]{
-                    "resourcepacks (1.6 - 1.12.2)",
-                    "texturepacks (до 1.5.2)"
+                    I18n.t("content.rp_new"),
+                    I18n.t("content.rp_old")
             });
             McTheme.styleComboBox(packFolderCombo);
             packFolderCombo.setPreferredSize(new Dimension(240, 30));
@@ -137,8 +137,8 @@ public class ContentManagerPanel extends JPanel {
         centerWrap.add(scrollPane, BorderLayout.CENTER);
 
         emptyHintLabel = McTheme.createMutedLabel(mode == Mode.MODS
-                ? "Перетащите .jar / .zip моды прямо в это окно или нажмите «+ Добавить мод». Двойной клик - вкл/выкл."
-                : "Перетащите .zip текстурпаки прямо в это окно или нажмите «+ Добавить пак».");
+                ? I18n.t("content.mods_hint")
+                : I18n.t("content.packs_hint"));
         centerWrap.add(emptyHintLabel, BorderLayout.SOUTH);
 
         add(centerWrap, BorderLayout.CENTER);
@@ -148,26 +148,26 @@ public class ContentManagerPanel extends JPanel {
         actions.setOpaque(false);
 
         McTheme.McButton addBtn = new McTheme.McButton(
-                mode == Mode.MODS ? "+ Добавить мод" : "+ Добавить пак",
+                mode == Mode.MODS ? I18n.t("content.add_mod") : I18n.t("content.add_pack"),
                 McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
         addBtn.addActionListener(e -> chooseAndAddFiles());
         actions.add(addBtn);
 
         if (mode == Mode.MODS) {
-            McTheme.McButton toggleBtn = new McTheme.McButton("Вкл / Выкл");
+            McTheme.McButton toggleBtn = new McTheme.McButton(I18n.t("content.toggle"));
             toggleBtn.addActionListener(e -> toggleSelectedMods());
             actions.add(toggleBtn);
         }
 
-        McTheme.McButton deleteBtn = new McTheme.McButton("Удалить", McTheme.DANGER_BTN, McTheme.DANGER_BTN_HOVER);
+        McTheme.McButton deleteBtn = new McTheme.McButton(I18n.t("content.delete"), McTheme.DANGER_BTN, McTheme.DANGER_BTN_HOVER);
         deleteBtn.addActionListener(e -> deleteSelectedItems());
         actions.add(deleteBtn);
 
-        McTheme.McButton openFolderBtn = new McTheme.McButton("Открыть папку");
+        McTheme.McButton openFolderBtn = new McTheme.McButton(I18n.t("content.open_folder"));
         openFolderBtn.addActionListener(e -> openTargetFolder());
         actions.add(openFolderBtn);
 
-        McTheme.McButton refreshBtn = new McTheme.McButton("Обновить");
+        McTheme.McButton refreshBtn = new McTheme.McButton(I18n.t("content.refresh"));
         refreshBtn.addActionListener(e -> refresh());
         actions.add(refreshBtn);
 
@@ -211,7 +211,7 @@ public class ContentManagerPanel extends JPanel {
 
     public void refresh() {
         File dir = getTargetDir();
-        folderInfoLabel.setText("Папка: " + dir.getAbsolutePath());
+        folderInfoLabel.setText(I18n.t("content.folder_lbl") + dir.getAbsolutePath());
 
         listModel.clear();
         if (dir.exists() && dir.isDirectory()) {
@@ -246,11 +246,15 @@ public class ContentManagerPanel extends JPanel {
     private void chooseAndAddFiles() {
         JFileChooser chooser = new JFileChooser();
         chooser.setMultiSelectionEnabled(true);
-        chooser.setDialogTitle(mode == Mode.MODS ? "Выберите файлы модов (.jar / .zip)" : "Выберите текстурпаки (.zip)");
+        chooser.setDialogTitle(mode == Mode.MODS
+                ? (I18n.isEn() ? "Select mod files (.jar / .zip)" : "Выберите файлы модов (.jar / .zip)")
+                : (I18n.isEn() ? "Select resource packs (.zip)" : "Выберите текстурпаки (.zip)"));
         if (mode == Mode.MODS) {
-            chooser.setFileFilter(new FileNameExtensionFilter("Моды Minecraft (*.jar, *.zip)", "jar", "zip"));
+            chooser.setFileFilter(new FileNameExtensionFilter(
+                    I18n.isEn() ? "Minecraft Mods (*.jar, *.zip)" : "Моды Minecraft (*.jar, *.zip)", "jar", "zip"));
         } else {
-            chooser.setFileFilter(new FileNameExtensionFilter("Текстурпаки / Ресурспаки (*.zip)", "zip"));
+            chooser.setFileFilter(new FileNameExtensionFilter(
+                    I18n.isEn() ? "Texture / Resource Packs (*.zip)" : "Текстурпаки / Ресурспаки (*.zip)", "zip"));
         }
         if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             File[] selected = chooser.getSelectedFiles();
@@ -292,11 +296,11 @@ public class ContentManagerPanel extends JPanel {
         }
         refresh();
         if (copied > 0) {
-            emptyHintLabel.setText("Добавлено файлов: " + copied + (skipped > 0 ? " (пропущено: " + skipped + ")" : ""));
+            emptyHintLabel.setText(I18n.tf("content.added", copied) + (skipped > 0 ? (I18n.isEn() ? " (skipped: " : " (пропущено: ") + skipped + ")" : ""));
         } else if (skipped > 0) {
             emptyHintLabel.setText(mode == Mode.MODS
-                    ? "Поддерживаются только файлы .jar и .zip"
-                    : "Поддерживаются только архивы .zip");
+                    ? (I18n.isEn() ? "Only .jar and .zip files are supported" : "Поддерживаются только файлы .jar и .zip")
+                    : (I18n.isEn() ? "Only .zip archives are supported" : "Поддерживаются только архивы .zip"));
         }
     }
 
@@ -326,8 +330,8 @@ public class ContentManagerPanel extends JPanel {
         if (selected.isEmpty()) return;
 
         int res = JOptionPane.showConfirmDialog(this,
-                "Удалить выбранные файлы (" + selected.size() + " шт.)?",
-                "Подтверждение удаления", JOptionPane.YES_NO_OPTION);
+                I18n.tf("content.del_confirm", selected.size()),
+                I18n.t("content.del_title"), JOptionPane.YES_NO_OPTION);
         if (res != JOptionPane.YES_OPTION) return;
 
         for (ContentItem item : selected) {
@@ -425,13 +429,13 @@ public class ContentManagerPanel extends JPanel {
             if (mode == Mode.MODS) {
                 statusBadge.setVisible(true);
                 if (value.managedAuto) {
-                    statusBadge.setText("[АВТО]");
+                    statusBadge.setText(I18n.t("content.auto"));
                     statusBadge.setForeground(McTheme.BLUE_BADGE);
                 } else if (value.enabled) {
-                    statusBadge.setText("[ВКЛ]");
+                    statusBadge.setText(I18n.t("content.on"));
                     statusBadge.setForeground(McTheme.ACCENT_GREEN_BRIGHT);
                 } else {
-                    statusBadge.setText("[ВЫКЛ]");
+                    statusBadge.setText(I18n.t("content.off"));
                     statusBadge.setForeground(McTheme.TEXT_DISABLED);
                 }
             } else {
