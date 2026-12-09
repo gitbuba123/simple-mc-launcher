@@ -75,12 +75,19 @@ public class LauncherWindow extends JFrame {
     private final PerformanceProfile.HardwareInfo hardwareInfo = PerformanceProfile.detectHardware();
 
     private boolean isLaunching = false;
+    private boolean isUpdating = false;
     private boolean updatingModChecks = false;
+
+    // Auto-update banner
+    private JPanel updateBanner;
+    private JLabel updateBannerLabel;
+    private McTheme.McButton updateNowBtn;
+    private UpdateChecker.UpdateInfo pendingUpdate;
 
     public LauncherWindow(Config config) {
         this.config = config;
 
-        setTitle("Simple Minecraft Launcher");
+        setTitle("Simple Minecraft Launcher v" + UpdateChecker.CURRENT_VERSION);
         setSize(740, 540);
         setMinimumSize(new Dimension(680, 500));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -137,7 +144,12 @@ public class LauncherWindow extends JFrame {
         tabStrip.add(modsTabBtn);
         tabStrip.add(packsTabBtn);
         tabStrip.add(settingsTabBtn);
-        mainContainer.add(tabStrip, BorderLayout.NORTH);
+
+        JPanel topDock = new JPanel(new BorderLayout(0, 0));
+        topDock.setOpaque(false);
+        topDock.add(tabStrip, BorderLayout.NORTH);
+        topDock.add(createUpdateBanner(), BorderLayout.SOUTH);
+        mainContainer.add(topDock, BorderLayout.NORTH);
 
         // Tab Cards
         cardsPanel.setOpaque(false);
@@ -159,6 +171,7 @@ public class LauncherWindow extends JFrame {
         refreshSkinAvatarAsync();
         updateContentCounters();
         loadVersionsAsync();
+        checkUpdatesAsync(false);
 
         addWindowListener(new WindowAdapter() {
             @Override
@@ -804,9 +817,13 @@ public class LauncherWindow extends JFrame {
         });
         leftBtns.add(resetBtn);
 
+        McTheme.McButton checkUpdBtn = new McTheme.McButton(I18n.t("upd.check_btn"));
+        checkUpdBtn.addActionListener(e -> checkUpdatesAsync(true));
+        leftBtns.add(checkUpdBtn);
+
         footer.add(leftBtns, BorderLayout.WEST);
 
-        settingsStatusLabel = McTheme.createMutedLabel(I18n.isEn() ? "All versions up to 1.12.2 run on Java 8" : "Все версии до 1.12.2 работают на Java 8");
+        settingsStatusLabel = McTheme.createMutedLabel("v" + UpdateChecker.CURRENT_VERSION);
         settingsStatusLabel.setHorizontalAlignment(SwingConstants.RIGHT);
         footer.add(settingsStatusLabel, BorderLayout.EAST);
 
@@ -814,6 +831,114 @@ public class LauncherWindow extends JFrame {
 
         updateHardwareHintLabel();
         return panel;
+    }
+
+    private JPanel createUpdateBanner() {
+        updateBanner = new JPanel(new BorderLayout(8, 0));
+        updateBanner.setBackground(new Color(32, 62, 30));
+        updateBanner.setBorder(new CompoundBorder(
+                new MatteBorder(0, 0, 1, 0, McTheme.ACCENT_GREEN),
+                new EmptyBorder(5, 12, 5, 10)
+        ));
+
+        updateBannerLabel = new JLabel();
+        updateBannerLabel.setFont(McTheme.FONT_BOLD);
+        updateBannerLabel.setForeground(new Color(220, 248, 215));
+        updateBanner.add(updateBannerLabel, BorderLayout.CENTER);
+
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        right.setOpaque(false);
+
+        updateNowBtn = new McTheme.McButton(I18n.t("upd.btn"), McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
+        updateNowBtn.setFont(McTheme.FONT_SMALL);
+        updateNowBtn.setPreferredSize(new Dimension(92, 24));
+        updateNowBtn.addActionListener(e -> startAutoUpdate(pendingUpdate));
+        right.add(updateNowBtn);
+
+        McTheme.McButton dismissBtn = new McTheme.McButton("x");
+        dismissBtn.setFont(McTheme.FONT_SMALL);
+        dismissBtn.setPreferredSize(new Dimension(26, 24));
+        dismissBtn.addActionListener(e -> updateBanner.setVisible(false));
+        right.add(dismissBtn);
+
+        updateBanner.add(right, BorderLayout.EAST);
+        updateBanner.setVisible(false);
+        return updateBanner;
+    }
+
+    private void checkUpdatesAsync(boolean manual) {
+        if (manual && settingsStatusLabel != null) {
+            settingsStatusLabel.setText(I18n.t("upd.checking"));
+        }
+        new Thread(() -> {
+            try {
+                UpdateChecker.UpdateInfo info = UpdateChecker.checkForUpdate();
+                SwingUtilities.invokeLater(() -> {
+                    if (info != null) {
+                        pendingUpdate = info;
+                        updateBannerLabel.setText(I18n.tf("upd.available", info.tagName));
+                        updateBanner.setVisible(true);
+                        if (settingsStatusLabel != null) {
+                            settingsStatusLabel.setText(I18n.tf("upd.available", info.tagName));
+                        }
+                        if (manual) {
+                            int res = JOptionPane.showConfirmDialog(
+                                    LauncherWindow.this,
+                                    I18n.tf("upd.confirm_msg", info.tagName),
+                                    I18n.t("upd.confirm_title"),
+                                    JOptionPane.YES_NO_OPTION);
+                            if (res == JOptionPane.YES_OPTION) {
+                                startAutoUpdate(info);
+                            }
+                        }
+                    } else if (manual && settingsStatusLabel != null) {
+                        settingsStatusLabel.setText(I18n.tf("upd.up_to_date", UpdateChecker.CURRENT_VERSION));
+                    }
+                });
+            } catch (Exception ex) {
+                if (manual) {
+                    SwingUtilities.invokeLater(() -> {
+                        if (settingsStatusLabel != null) {
+                            settingsStatusLabel.setText(I18n.t("upd.err"));
+                        }
+                    });
+                }
+            }
+        }, "GitHubUpdateChecker").start();
+    }
+
+    private void startAutoUpdate(UpdateChecker.UpdateInfo info) {
+        if (info == null || isUpdating || isLaunching) return;
+        isUpdating = true;
+        updateNowBtn.setEnabled(false);
+        setControlsEnabled(false);
+        switchTab(CARD_PLAY);
+        progressBar.setProgress(5, I18n.tf("upd.downloading", info.tagName));
+
+        new Thread(() -> {
+            try {
+                UpdateChecker.downloadAndApplyUpdate(info, (status, pct) ->
+                        SwingUtilities.invokeLater(() -> progressBar.setProgress(pct, status)));
+                SwingUtilities.invokeLater(() -> {
+                    saveMainState();
+                    if (onlinePanel != null) {
+                        onlinePanel.shutdown();
+                    }
+                    System.exit(0);
+                });
+            } catch (Exception ex) {
+                SwingUtilities.invokeLater(() -> {
+                    isUpdating = false;
+                    updateNowBtn.setEnabled(true);
+                    setControlsEnabled(true);
+                    progressBar.setProgress(0, I18n.t("upd.err"));
+                    JOptionPane.showMessageDialog(LauncherWindow.this,
+                            ex.getMessage(),
+                            I18n.t("upd.confirm_title"),
+                            JOptionPane.ERROR_MESSAGE);
+                });
+            }
+        }, "GitHubAutoUpdater").start();
     }
 
     private void onLanguageChanged() {

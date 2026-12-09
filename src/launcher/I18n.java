@@ -206,6 +206,19 @@ public class I18n {
         p("srv.st_starting", "Запуск сервера...", "Starting server...");
         p("srv.st_running", "Работает на порту %d", "Running on port %d");
         p("srv.st_stopping", "Остановка...", "Stopping...");
+
+        // Auto-updater
+        p("upd.available", "Доступно обновление %s", "Update %s available");
+        p("upd.btn", "Обновить", "Update");
+        p("upd.check_btn", "Обновления", "Check Updates");
+        p("upd.checking", "Проверка обновлений...", "Checking for updates...");
+        p("upd.up_to_date", "Последняя версия (v%s)", "Up to date (v%s)");
+        p("upd.err", "Не удалось проверить обновления", "Could not check for updates");
+        p("upd.downloading", "Загрузка обновления %s...", "Downloading update %s...");
+        p("upd.confirm_title", "Обновление лаунчера", "Launcher Update");
+        p("upd.confirm_msg",
+                "Доступна новая версия лаунчера (%s).\nСкачать и установить обновление автоматически?\nЛаунчер перезапустится сам.",
+                "A new launcher version (%s) is available.\nDownload and install automatically?\nThe launcher will restart itself.");
     }
 
     private static void p(String key, String ru, String en) {

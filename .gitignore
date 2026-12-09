@@ -1,6 +1,8 @@
 # Build outputs
 bin/
 build_retrofix/
+build_lan_agent/
+src/resources/lan-offline-agent.jar
 sources.txt
 retrofix_sources.txt
 *_manifest*.txt

@@ -450,6 +450,11 @@ public class GameLauncher {
 
                 List<String> command = new ArrayList<>();
                 command.add(javaExe);
+                File lanAgentJar = ensureBundledJar("/resources/lan-offline-agent.jar",
+                        new File(gameDir, "runtime/lan-offline-agent.jar"));
+                if (lanAgentJar != null && lanAgentJar.exists()) {
+                    command.add("-javaagent:" + lanAgentJar.getAbsolutePath());
+                }
                 if (authlibInjectorJar != null && authlibInjectorJar.exists()) {
                     command.add("-javaagent:" + authlibInjectorJar.getAbsolutePath() + "=" + ElyAuthService.ELY_API_ROOT);
                     command.add("-Dauthlibinjector.side=client");
@@ -976,7 +981,11 @@ public class GameLauncher {
     }
 
     private static File ensureRetroFixJar(File targetJar) {
-        try (InputStream in = GameLauncher.class.getResourceAsStream("/resources/retrofix-1.0.jar")) {
+        return ensureBundledJar("/resources/retrofix-1.0.jar", targetJar);
+    }
+
+    private static File ensureBundledJar(String resourcePath, File targetJar) {
+        try (InputStream in = GameLauncher.class.getResourceAsStream(resourcePath)) {
             if (in == null) {
                 return targetJar.exists() ? targetJar : null;
             }
@@ -1000,7 +1009,7 @@ public class GameLauncher {
             Files.write(targetJar.toPath(), expected);
             return targetJar;
         } catch (Exception e) {
-            System.err.println("Could not prepare retrofix jar: " + e.getMessage());
+            System.err.println("Could not prepare resource jar " + resourcePath + ": " + e.getMessage());
             return targetJar.exists() ? targetJar : null;
         }
     }

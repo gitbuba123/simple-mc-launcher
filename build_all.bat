@@ -58,6 +58,19 @@ if exist "%LW_JAR%" if exist "%ASM_JAR%" (
     rmdir /s /q build_retrofix
 )
 
+if exist lan_agent_src\lanagent\LanOfflineAgent.java (
+    echo [0.5/4] Building lan-offline-agent.jar...
+    if exist build_lan_agent rmdir /s /q build_lan_agent
+    mkdir build_lan_agent
+    "%JAVAC%" --release 8 -encoding UTF-8 -d build_lan_agent lan_agent_src\lanagent\LanOfflineAgent.java
+    if errorlevel 1 exit /b 1
+    echo Premain-Class: lanagent.LanOfflineAgent> lan_agent_manifest.txt
+    echo Can-Redefine-Classes: false>> lan_agent_manifest.txt
+    "%JAR%" cfm src\resources\lan-offline-agent.jar lan_agent_manifest.txt -C build_lan_agent .
+    del lan_agent_manifest.txt
+    rmdir /s /q build_lan_agent
+)
+
 echo [1/4] Compiling Java classes with Java 8 bytecode compatibility...
 if not exist bin mkdir bin
 dir /s /b src\*.java > sources.txt
