@@ -13,7 +13,7 @@ import java.util.zip.ZipInputStream;
 
 public class MojangAPI {
     public static final String MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
-    public static final String TEMURIN_JRE8_URL = "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u512-b09/OpenJDK8U-jre_x64_windows_hotspot_8u512b09.zip";
+    public static final String TEMURIN_JRE8_URL = "https://api.adoptium.net/v3/binary/latest/8/ga/windows/x64/jre/hotspot/normal/eclipse";
     public static final String LAUNCHWRAPPER_1_12_URL = "https://libraries.minecraft.net/net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar";
 
     // Verified Forge downloads for ALL supported versions up to 1.12.2 (29 versions)

@@ -45,10 +45,10 @@ Lightweight classic Minecraft launcher + built-in Server Launcher written in pur
 
 You must own a legitimate copy of **Minecraft: Java Edition** from [minecraft.net](https://www.minecraft.net/) in order to play Minecraft. This launcher is an independent open-source utility and does not distribute Minecraft game files.
 
-### Quick Start (Windows)
+### Quick Start (Windows - No Java Required!)
 
 1. Download **`MinecraftLauncher.zip`** from the [Releases](https://github.com/gitbuba123/simple-mc-launcher/releases) page and extract it to any folder.
-2. Run **`Запуск_Лаунчера.bat`** (or **`run.bat`**).
+2. Run **`Запуск_Лаунчера.bat`** (or **`run.bat`**). If Java is not installed on your PC, the script will automatically download portable **Adoptium Temurin Java 8** on first run!
 3. Optional: run **`Создать_Ярлык.bat`** to create a desktop/folder shortcut with the grass block icon.
 
 ### Build from Source
@@ -88,10 +88,10 @@ Output: `MinecraftLauncher.jar` and `MinecraftServerLauncher.jar`.
 
 Для игры необходимо купить лицензионный **Minecraft: Java Edition** на официальном сайте [minecraft.net](https://www.minecraft.net/). Данный лаунчер является независимой утилитой с открытым исходным кодом и не содержит файлов самой игры.
 
-### Быстрый запуск (Windows)
+### Быстрый запуск (Windows - Java не требуется!)
 
 1. Скачайте **`MinecraftLauncher.zip`** со страницы [Releases](https://github.com/gitbuba123/simple-mc-launcher/releases) и распакуйте в любую папку.
-2. Запустите **`Запуск_Лаунчера.bat`** (или **`run.bat`**).
+2. Запустите **`Запуск_Лаунчера.bat`** (или **`run.bat`**). Если на ПК вообще нет Java, скрипт сам автоматически скачает портативную **Java 8 (Adoptium Temurin)** при первом запуске!
 3. По желанию запустите **`Создать_Ярлык.bat`** для создания ярлыка с иконкой травяного блока.
 
 ### Сборка из исходников
