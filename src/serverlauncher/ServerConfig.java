@@ -14,6 +14,7 @@ public class ServerConfig {
     public int maxPlayers = 20;
     public boolean nogui = true;
     public boolean showOldVersions = false;
+    public boolean useForge = false;
     public String javaPath = "";
     public String customJarPath = "";
     public String serversBaseDir = "servers";
@@ -33,6 +34,7 @@ public class ServerConfig {
             maxPlayers = parseInt(props.getProperty("maxPlayers"), maxPlayers);
             nogui = Boolean.parseBoolean(props.getProperty("nogui", String.valueOf(nogui)));
             showOldVersions = Boolean.parseBoolean(props.getProperty("showOldVersions", String.valueOf(showOldVersions)));
+            useForge = Boolean.parseBoolean(props.getProperty("useForge", String.valueOf(useForge)));
             javaPath = props.getProperty("javaPath", javaPath);
             customJarPath = props.getProperty("customJarPath", customJarPath);
             serversBaseDir = props.getProperty("serversBaseDir", serversBaseDir);
@@ -50,6 +52,7 @@ public class ServerConfig {
         props.setProperty("maxPlayers", String.valueOf(maxPlayers));
         props.setProperty("nogui", String.valueOf(nogui));
         props.setProperty("showOldVersions", String.valueOf(showOldVersions));
+        props.setProperty("useForge", String.valueOf(useForge));
         props.setProperty("javaPath", javaPath != null ? javaPath : "");
         props.setProperty("customJarPath", customJarPath != null ? customJarPath : "");
         props.setProperty("serversBaseDir", serversBaseDir != null ? serversBaseDir : "servers");

@@ -30,14 +30,16 @@ Lightweight classic Minecraft launcher + built-in Server Launcher written in pur
 ### Key Features
 
 - **English & Russian UI** - automatic OS locale detection + instant live switching in **Settings -> Language / Язык**.
+- **Isolated Modpack Profiles (Instances)** - create separate profiles with isolated `mods/`, `config/`, `saves/`, `resourcepacks/`, and `shaderpacks/` without duplicating game files, plus **Export / Import `.zip`** to share modpacks with friends in 1 click.
+- **Built-in Mod Browser (Modrinth & CurseForge)** - search and install mods filtered for your Minecraft version & Forge directly inside the **Mods** tab (50 mods per page + pagination + automatic required dependency installation).
 - **All Minecraft versions up to 1.12.2** - clean list of 52 releases (`1.0` - `1.12.2`) by default; Beta, Alpha, Infdev, Indev, Classic, Pre-Classic, and April Fools (`Minecraft 2.0`, `15w14a`) available via Settings toggles.
 - **Built-in Forge & OptiFine** - silent pure-Java Forge installation for 29 versions (`1.1` - `1.12.2`) and OptiFine support for 15 versions (`1.7.2` - `1.12.2`) with version-isolated mod loading.
-- **Quick Mods & Resource Packs Manager** - Drag & Drop `.jar`/`.zip` files, one-click enable/disable (`.disabled`), automatic routing between `resourcepacks/` (1.6+) and `texturepacks/` (up to 1.5.2).
+- **Mods, Resource Packs & Shaders Manager** - Drag & Drop `.jar`/`.zip` files, one-click enable/disable (`.disabled`), automatic routing between `resourcepacks/`, `texturepacks/`, and `shaderpacks/` (OptiFine).
 - **Online LAN Multiplayer without Radmin, Hamachi, or VPS** - built-in **Online** tab with free Pinggy TCP tunnel (using Windows built-in OpenSSH), direct router UPnP port forwarding, custom Bore VPS client, automatic Minecraft LAN port detection, and a built-in LAN offline-mode patch (`1.3` - `1.12.2`) so friends never get kicked with `Invalid token` on LAN.
 - **Ely.by Accounts & Skins** - full Ely.by sign-in (with 2FA support), `authlib-injector` integration, and live pixel avatar preview.
 - **Low-End PC Auto-Tuning** - automatic RAM and JVM GC preset selection (`Auto`, `Very Low-End`, `Low-End`, `Standard`, `Custom`) plus one-click `options.txt` / `optionsof.txt` graphics optimizer.
-- **Built-in Server Launcher** - launch vanilla Minecraft servers (`1.0.0` - `1.12.2` + historical versions) directly from the **Server** button, with live console, `server.properties` editor, and **Share Online** integration.
-- **Quality of Life** - 1-click GitHub auto-updater, auto-minimize on game start and restore on exit, crash log dialog on non-zero exit, and automatic 64-bit Java 8 runtime setup.
+- **Built-in Server Launcher (Vanilla + Forge)** - launch vanilla or **Forge** Minecraft servers (`1.0.0` - `1.12.2` + historical versions) directly from the **Server** button, copy mods from your active client profile in 1 click, edit `server.properties`, and share online.
+- **Quality of Life** - 1-click GitHub auto-updater, 1-click crash log upload to **mclo.gs**, auto-minimize on game start and restore on exit, and automatic 64-bit Java 8 runtime setup.
 
 ### Legal & Purchase Notice
 
@@ -71,14 +73,16 @@ Output: `MinecraftLauncher.jar` and `MinecraftServerLauncher.jar`.
 ### Основные возможности
 
 - **Русский и английский интерфейс** - автоопределение языка системы и мгновенное переключение в **Настройки -> Язык / Language**.
+- **Изолированные профили сборок (Instances)** - отдельные папки `mods/`, `config/`, `saves/`, `resourcepacks/` и `shaderpacks/` для каждой сборки без дублирования файлов игры, плюс **Экспорт / Импорт `.zip`** для обмена сборками с друзьями в 1 клик.
+- **Встроенный поиск и установка модов (Modrinth и CurseForge)** - кнопка **«Найти моды»** во вкладке Моды с автофильтром под вашу версию и Forge (по 50 модов на страницу + автоустановка обязательных зависимостей).
 - **Все версии до 1.12.2** - по умолчанию 52 чистых релиза (`1.0` - `1.12.2`); старые версии (Beta, Alpha, Infdev, Indev, Classic, Pre-Classic) и первоапрельские (`Minecraft 2.0`, `15w14a`) включаются галочками в настройках.
 - **Forge и OptiFine в 1 клик** - автоматическая тихая установка Forge (29 версий, `1.1` - `1.12.2`) и OptiFine (15 версий, `1.7.2` - `1.12.2`) с изоляцией по папкам версий.
-- **Быстрый менеджер модов и текстурпаков** - перетаскивание файлов (Drag & Drop), включение/выключение двойным кликом (`.disabled`), автовыбор между `resourcepacks/` и `texturepacks/`.
+- **Менеджер модов, текстурпаков и шейдеров** - перетаскивание файлов (Drag & Drop), включение/выключение двойным кликом (`.disabled`), поддержка `resourcepacks/`, `texturepacks/` и `shaderpacks/` (OptiFine).
 - **Игра по сети (LAN) без Radmin, Hamachi и VPS** - вкладка **Онлайн**: бесплатный TCP-туннель Pinggy (через встроенный OpenSSH Windows), прямой UPnP через роутер, клиент для своего Bore-сервера, автопоиск LAN-порта и встроенный LAN-патч (`1.3` - `1.12.2`), чтобы друзей не кикало с ошибкой токена при игре по LAN.
 - **Аккаунты и скины Ely.by** - вход в аккаунт Ely.by (с поддержкой 2FA), интеграция `authlib-injector` и отображение головы скина.
 - **Автоподбор параметров для слабых ПК** - автоматический выбор ОЗУ и JVM-флагов (`Авто`, `Очень слабый ПК`, `Слабый ПК`, `Стандартный`, `Ручной`) + оптимизация `options.txt` / `optionsof.txt` в 1 клик.
-- **Встроенный лаунчер серверов** - кнопка **Сервер** открывает панель запуска серверов (`1.0.0` - `1.12.2` + старые версии) с консолью, редактором `server.properties` и кнопкой **В Онлайн**.
-- **Удобство** - авто-обновление лаунчера с GitHub в 1 клик, сворачивание при запуске игры и возврат после закрытия, окно с логом при вылете игры, автоматическая загрузка 64-битной Java 8.
+- **Встроенный лаунчер серверов (Vanilla + Forge)** - кнопка **Сервер** запускает ванильные и **Forge-серверы** (`1.0.0` - `1.12.2` + старые версии), копирует моды из активной сборки клиента в 1 клик, редактирует `server.properties` и открывает сервер **В Онлайн**.
+- **Удобство** - авто-обновление лаунчера с GitHub в 1 клик, загрузка краш-лога на **mclo.gs** в 1 клик, сворачивание при запуске игры и возврат после закрытия, автоматическая загрузка 64-битной Java 8.
 
 ### Важное примечание о покупке игры
 

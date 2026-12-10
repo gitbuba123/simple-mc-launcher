@@ -13,18 +13,23 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 public class ServerLauncherWindow extends JFrame {
 
     private final boolean standalone;
     private final IntConsumer onOpenOnlinePort;
+    private final Supplier<File> clientModsDirSupplier;
     private final ServerConfig config = new ServerConfig();
     private final ServerProcessManager processManager = new ServerProcessManager();
 
     private JComboBox<Object> versionCombo;
+    private JCheckBox forgeCheck;
     private JCheckBox showOldCheck;
     private JComboBox<String> ramCombo;
     private JTextField portField;
@@ -36,6 +41,7 @@ public class ServerLauncherWindow extends JFrame {
     private McTheme.McButton killBtn;
     private McTheme.McButton openFolderBtn;
     private McTheme.McButton editPropBtn;
+    private McTheme.McButton copyModsBtn;
     private McTheme.McButton openOnlineBtn;
 
     private JLabel statusLabel;
@@ -54,13 +60,18 @@ public class ServerLauncherWindow extends JFrame {
     }
 
     public ServerLauncherWindow() {
-        this(true, null);
+        this(true, null, null);
     }
 
     public ServerLauncherWindow(boolean standalone, IntConsumer onOpenOnlinePort) {
+        this(standalone, onOpenOnlinePort, null);
+    }
+
+    public ServerLauncherWindow(boolean standalone, IntConsumer onOpenOnlinePort, Supplier<File> clientModsDirSupplier) {
         super("Simple Minecraft Server Launcher");
         this.standalone = standalone;
         this.onOpenOnlinePort = onOpenOnlinePort;
+        this.clientModsDirSupplier = clientModsDirSupplier;
         config.load();
         loadAssets();
         initUI();
@@ -202,7 +213,7 @@ public class ServerLauncherWindow extends JFrame {
         c.anchor = GridBagConstraints.WEST;
         c.insets = new Insets(3, 4, 3, 4);
 
-        // Row 0: Version + Old versions checkbox
+        // Row 0: Version + Forge + Old versions checkbox
         c.gridx = 0; c.gridy = 0; c.weightx = 0;
         JLabel vLbl = McTheme.createFieldLabel(I18n.t("srv.version"));
         vLbl.setPreferredSize(new Dimension(102, 28));
@@ -211,14 +222,23 @@ public class ServerLauncherWindow extends JFrame {
         c.gridx = 1; c.gridy = 0; c.weightx = 1.0; c.gridwidth = 2;
         versionCombo = new JComboBox<>();
         McTheme.styleComboBox(versionCombo);
-        versionCombo.setPreferredSize(new Dimension(260, 28));
+        versionCombo.setPreferredSize(new Dimension(240, 28));
         form.add(versionCombo, c);
 
         c.gridx = 3; c.gridy = 0; c.weightx = 0.0; c.gridwidth = 1;
+        JPanel verOpts = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        verOpts.setOpaque(false);
+        forgeCheck = McTheme.createCheckBox("Forge", config.useForge);
+        forgeCheck.setFont(McTheme.FONT_BOLD);
+        forgeCheck.setForeground(McTheme.GOLD_BADGE);
+        forgeCheck.setMargin(new Insets(0, 0, 0, 0));
         showOldCheck = McTheme.createCheckBox(I18n.t("srv.old_check"), config.showOldVersions);
         showOldCheck.setFont(McTheme.FONT_SMALL);
         showOldCheck.setForeground(McTheme.TEXT_MUTED);
-        form.add(showOldCheck, c);
+        showOldCheck.setMargin(new Insets(0, 0, 0, 0));
+        verOpts.add(forgeCheck);
+        verOpts.add(showOldCheck);
+        form.add(verOpts, c);
 
         populateVersionCombo();
 
@@ -279,11 +299,11 @@ public class ServerLauncherWindow extends JFrame {
 
         wrapper.add(form, BorderLayout.CENTER);
 
-        // Action Buttons Row + Status
+        // Action Buttons Row
         JPanel actionBar = new JPanel(new BorderLayout(8, 0));
         actionBar.setOpaque(false);
 
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
         btnRow.setOpaque(false);
 
         startBtn = new McTheme.McButton(I18n.t("srv.start"), McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
@@ -291,12 +311,15 @@ public class ServerLauncherWindow extends JFrame {
         killBtn = new McTheme.McButton(I18n.t("srv.kill"), new Color(108, 38, 38), new Color(132, 48, 48));
         openFolderBtn = new McTheme.McButton(I18n.t("srv.folder"));
         editPropBtn = new McTheme.McButton(I18n.t("srv.props"));
+        copyModsBtn = new McTheme.McButton(I18n.t("srv.copy_mods"));
+        copyModsBtn.setToolTipText(I18n.t("srv.copy_mods_tip"));
 
         btnRow.add(startBtn);
         btnRow.add(stopBtn);
         btnRow.add(killBtn);
         btnRow.add(openFolderBtn);
         btnRow.add(editPropBtn);
+        btnRow.add(copyModsBtn);
 
         if (onOpenOnlinePort != null) {
             openOnlineBtn = new McTheme.McButton(I18n.t("srv.online"), new Color(44, 110, 62), new Color(56, 134, 78));
@@ -312,7 +335,6 @@ public class ServerLauncherWindow extends JFrame {
         statusLabel.setFont(McTheme.FONT_BOLD);
         statusLabel.setForeground(McTheme.TEXT_MUTED);
         statusLabel.setHorizontalAlignment(SwingConstants.RIGHT);
-        actionBar.add(statusLabel, BorderLayout.EAST);
 
         wrapper.add(actionBar, BorderLayout.SOUTH);
         return wrapper;
@@ -335,15 +357,20 @@ public class ServerLauncherWindow extends JFrame {
         JPanel panel = new JPanel(new BorderLayout(0, 5));
         panel.setOpaque(false);
 
-        JPanel top = new JPanel(new BorderLayout());
+        JPanel top = new JPanel(new BorderLayout(10, 0));
         top.setOpaque(false);
         top.add(McTheme.createFieldLabel(I18n.t("srv.console")), BorderLayout.WEST);
+
+        JPanel topRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        topRight.setOpaque(false);
+        topRight.add(statusLabel);
 
         McTheme.McButton clearBtn = new McTheme.McButton(I18n.t("srv.clear"));
         clearBtn.setFont(McTheme.FONT_SMALL);
         clearBtn.setPreferredSize(new Dimension(88, 24));
         clearBtn.addActionListener(e -> consoleArea.setText(""));
-        top.add(clearBtn, BorderLayout.EAST);
+        topRight.add(clearBtn);
+        top.add(topRight, BorderLayout.EAST);
 
         panel.add(top, BorderLayout.NORTH);
 
@@ -456,7 +483,17 @@ public class ServerLauncherWindow extends JFrame {
                     authModeCombo.setSelectedIndex(0);
                 }
             }
+            syncForgeControls();
         });
+
+        forgeCheck.addActionListener(e -> {
+            config.useForge = forgeCheck.isSelected();
+            config.save();
+            syncForgeControls();
+        });
+
+        copyModsBtn.addActionListener(e -> copyClientModsToServer());
+        syncForgeControls();
 
         startBtn.addActionListener(e -> {
             saveSettingsFromUI();
@@ -521,13 +558,81 @@ public class ServerLauncherWindow extends JFrame {
         processManager.sendCommand(cmd);
     }
 
+    private void syncForgeControls() {
+        Object sel = versionCombo.getSelectedItem();
+        boolean supported = (sel instanceof ServerCatalog.ServerEntry)
+                && ServerProcessManager.supportsForgeServer((ServerCatalog.ServerEntry) sel);
+        boolean idle = processManager.getCurrentState() == ServerProcessManager.ServerState.STOPPED;
+        forgeCheck.setEnabled(idle && supported);
+        if (!supported) {
+            forgeCheck.setSelected(false);
+            forgeCheck.setForeground(McTheme.TEXT_DISABLED);
+        } else {
+            forgeCheck.setSelected(config.useForge);
+            forgeCheck.setForeground(McTheme.GOLD_BADGE);
+        }
+        copyModsBtn.setEnabled(supported && forgeCheck.isSelected());
+    }
+
+    private void copyClientModsToServer() {
+        File srcDir = null;
+        if (clientModsDirSupplier != null) {
+            srcDir = clientModsDirSupplier.get();
+        } else {
+            launcher.Config c = new launcher.Config();
+            c.load();
+            srcDir = new File(c.getActiveInstanceDir(), "mods");
+        }
+        if (srcDir == null || !srcDir.exists() || !srcDir.isDirectory()) {
+            appendLog(I18n.isEn() ? "[Server] Client mods folder is empty." : "[Сервер] Папка модов клиента пуста.");
+            return;
+        }
+        File dstDir = new File(resolveSelectedServerDir(), "mods");
+        if (!dstDir.exists()) dstDir.mkdirs();
+
+        int copied = 0;
+        int skipped = 0;
+        File[] files = srcDir.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (!f.isFile()) continue;
+                String lower = f.getName().toLowerCase(Locale.ROOT);
+                if (!lower.endsWith(".jar") && !lower.endsWith(".zip")) continue;
+                // Skip client-only OptiFine jars
+                if (lower.contains("optifine") || lower.startsWith("_launcher_optifine")) {
+                    skipped++;
+                    continue;
+                }
+                try {
+                    Files.copy(f.toPath(), new File(dstDir, f.getName()).toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    copied++;
+                } catch (Exception ex) {
+                    appendLog("[Server] Copy failed (" + f.getName() + "): " + ex.getMessage());
+                }
+            }
+        }
+        appendLog(I18n.isEn()
+                ? "[Server] Copied " + copied + " client mod(s) into " + dstDir.getAbsolutePath()
+                  + (skipped > 0 ? " (skipped " + skipped + " client-only OptiFine)" : "")
+                : "[Сервер] Скопировано модов клиента: " + copied + " -> " + dstDir.getAbsolutePath()
+                  + (skipped > 0 ? " (пропущен клиентский OptiFine: " + skipped + ")" : ""));
+    }
+
     private File resolveSelectedServerDir() {
         File dir = processManager.getCurrentServerDir();
-        if (dir != null && dir.exists()) return dir;
+        if (dir != null && dir.exists() && processManager.getCurrentState() != ServerProcessManager.ServerState.STOPPED) {
+            return dir;
+        }
         Object sel = versionCombo.getSelectedItem();
-        String folder = (sel instanceof ServerCatalog.ServerEntry)
-                ? ((ServerCatalog.ServerEntry) sel).id.replaceAll("[^a-zA-Z0-9._-]", "_")
-                : "custom";
+        String folder;
+        if (sel instanceof ServerCatalog.ServerEntry) {
+            ServerCatalog.ServerEntry entry = (ServerCatalog.ServerEntry) sel;
+            boolean wantForge = forgeCheck != null && forgeCheck.isEnabled() && forgeCheck.isSelected()
+                    && ServerProcessManager.supportsForgeServer(entry);
+            folder = entry.id.replaceAll("[^a-zA-Z0-9._-]", "_") + (wantForge ? "-forge" : "");
+        } else {
+            folder = "custom";
+        }
         File target = new File(config.serversBaseDir, folder);
         if (!target.exists()) target.mkdirs();
         return target;
@@ -618,6 +723,7 @@ public class ServerLauncherWindow extends JFrame {
         config.onlineMode = (authModeCombo.getSelectedIndex() == 1);
         config.maxPlayers = (Integer) maxPlayersSpinner.getValue();
         config.showOldVersions = showOldCheck.isSelected();
+        config.useForge = forgeCheck.isEnabled() && forgeCheck.isSelected();
         config.save();
     }
 
@@ -636,6 +742,7 @@ public class ServerLauncherWindow extends JFrame {
         portField.setEnabled(idle);
         authModeCombo.setEnabled(idle);
         maxPlayersSpinner.setEnabled(idle);
+        syncForgeControls();
 
         switch (state) {
             case STOPPED:

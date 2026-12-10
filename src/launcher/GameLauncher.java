@@ -37,6 +37,10 @@ public class GameLauncher {
                 if (!gameDir.exists()) {
                     gameDir.mkdirs();
                 }
+                File instanceDir = config.getActiveInstanceDir();
+                if (!instanceDir.exists()) {
+                    instanceDir.mkdirs();
+                }
 
                 String baseVersionId = verInfo.baseVersion;
                 boolean enableForge = withForge && MojangAPI.hasForge(baseVersionId);
@@ -47,8 +51,8 @@ public class GameLauncher {
                         + (enableOptiFine ? " + OptiFine" : "");
                 callback.onStatus("Подготовка " + displayLabel + "...", 5);
 
-                // Clean up stale launcher-managed OptiFine jars in root mods/ and current version mods/<ver>/
-                File modsRootDir = new File(gameDir, "mods");
+                // Clean up stale launcher-managed OptiFine jars in active profile mods/ and mods/<ver>/
+                File modsRootDir = new File(instanceDir, "mods");
                 File versionModsDir = new File(modsRootDir, baseVersionId);
                 cleanupManagedOptiFine(modsRootDir);
                 cleanupManagedOptiFine(versionModsDir);
@@ -366,7 +370,7 @@ public class GameLauncher {
                             MojangAPI.downloadFile(assetIndexUrl, indexFile, null, null, "Ресурсы");
                         }
                         if (indexFile.exists()) {
-                            gameAssetsPath = syncAssets(gameDir, assetsDir, indexFile, assetIndexId, callback);
+                            gameAssetsPath = syncAssets(instanceDir, assetsDir, indexFile, assetIndexId, callback);
                         }
                     }
                 }
@@ -432,7 +436,7 @@ public class GameLauncher {
                 Map<String, String> vars = new HashMap<>();
                 vars.put("${auth_player_name}", username);
                 vars.put("${version_name}", activeVersionId);
-                vars.put("${game_directory}", gameDir.getAbsolutePath());
+                vars.put("${game_directory}", instanceDir.getAbsolutePath());
                 vars.put("${assets_root}", assetsDir.getAbsolutePath());
                 vars.put("${game_assets}", gameAssetsPath);
                 vars.put("${assets_index_name}", assetIndexId);
@@ -519,8 +523,8 @@ public class GameLauncher {
                 System.out.println("Executing command: " + String.join(" ", command));
 
                 ProcessBuilder pb = new ProcessBuilder(command);
-                pb.directory(gameDir);
-                File logFile = new File(gameDir, "launcher_game.log");
+                pb.directory(instanceDir);
+                File logFile = new File(instanceDir, "launcher_game.log");
                 long logStartOffset = logFile.exists() ? logFile.length() : 0L;
                 long launchStartTime = System.currentTimeMillis();
                 pb.redirectErrorStream(true);
@@ -535,7 +539,7 @@ public class GameLauncher {
                     try {
                         int exitCode = gameProc.waitFor();
                         callback.onGameExited(exitCode);
-                        File crashReport = findNewestCrashReport(new File(gameDir, "crash-reports"), launchStartTime - 2000L);
+                        File crashReport = findNewestCrashReport(new File(instanceDir, "crash-reports"), launchStartTime - 2000L);
                         String tail = readLogTail(logFile, logStartOffset);
                         boolean looksLikeCrash = exitCode != 0
                                 || crashReport != null
@@ -545,9 +549,9 @@ public class GameLauncher {
 
                         if (looksLikeCrash) {
                             File targetLog = crashReport != null ? crashReport : logFile;
-                            File logsDir = crashReport != null ? crashReport.getParentFile() : new File(gameDir, "logs");
+                            File logsDir = crashReport != null ? crashReport.getParentFile() : new File(instanceDir, "logs");
                             if (!logsDir.exists()) {
-                                logsDir = gameDir;
+                                logsDir = instanceDir;
                             }
                             String snippet = extractCrashSnippet(crashReport, tail);
                             callback.onGameCrashed(exitCode, targetLog, logsDir, snippet);

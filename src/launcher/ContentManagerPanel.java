@@ -21,6 +21,17 @@ public class ContentManagerPanel extends JPanel {
         PACKS
     }
 
+    public enum PackSubDir {
+        RESOURCEPACKS("resourcepacks"),
+        TEXTUREPACKS("texturepacks"),
+        SHADERPACKS("shaderpacks");
+
+        public final String folderName;
+        PackSubDir(String folderName) {
+            this.folderName = folderName;
+        }
+    }
+
     public static class ContentItem {
         public final File file;
         public final boolean enabled;
@@ -62,8 +73,9 @@ public class ContentManagerPanel extends JPanel {
     private final JLabel folderInfoLabel;
     private final JLabel emptyHintLabel;
     private JComboBox<String> packFolderCombo;
+    private McTheme.McButton addBtn;
 
-    private boolean useLegacyTexturePacks = false;
+    private PackSubDir packSubDir = PackSubDir.RESOURCEPACKS;
 
     public ContentManagerPanel(Mode mode, Config config, Runnable onCountChanged) {
         this.mode = mode;
@@ -93,12 +105,19 @@ public class ContentManagerPanel extends JPanel {
         if (mode == Mode.PACKS) {
             packFolderCombo = new JComboBox<>(new String[]{
                     I18n.t("content.rp_new"),
-                    I18n.t("content.rp_old")
+                    I18n.t("content.rp_old"),
+                    I18n.t("content.rp_shaders")
             });
             McTheme.styleComboBox(packFolderCombo);
-            packFolderCombo.setPreferredSize(new Dimension(240, 30));
+            packFolderCombo.setPreferredSize(new Dimension(250, 30));
             packFolderCombo.addActionListener(e -> {
-                useLegacyTexturePacks = (packFolderCombo.getSelectedIndex() == 1);
+                int idx = packFolderCombo.getSelectedIndex();
+                if (idx == 1) packSubDir = PackSubDir.TEXTUREPACKS;
+                else if (idx == 2) packSubDir = PackSubDir.SHADERPACKS;
+                else packSubDir = PackSubDir.RESOURCEPACKS;
+                if (addBtn != null) {
+                    addBtn.setText(packSubDir == PackSubDir.SHADERPACKS ? I18n.t("content.add_shader") : I18n.t("content.add_pack"));
+                }
                 refresh();
             });
             topBar.add(packFolderCombo, BorderLayout.EAST);
@@ -147,13 +166,17 @@ public class ContentManagerPanel extends JPanel {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         actions.setOpaque(false);
 
-        McTheme.McButton addBtn = new McTheme.McButton(
+        addBtn = new McTheme.McButton(
                 mode == Mode.MODS ? I18n.t("content.add_mod") : I18n.t("content.add_pack"),
                 McTheme.ACCENT_GREEN, McTheme.ACCENT_GREEN_HOVER);
         addBtn.addActionListener(e -> chooseAndAddFiles());
         actions.add(addBtn);
 
         if (mode == Mode.MODS) {
+            McTheme.McButton browseBtn = new McTheme.McButton(I18n.t("modb.open_btn"), new Color(44, 110, 62), new Color(56, 134, 78));
+            browseBtn.addActionListener(e -> openModBrowser());
+            actions.add(browseBtn);
+
             McTheme.McButton toggleBtn = new McTheme.McButton(I18n.t("content.toggle"));
             toggleBtn.addActionListener(e -> toggleSelectedMods());
             actions.add(toggleBtn);
@@ -182,20 +205,37 @@ public class ContentManagerPanel extends JPanel {
 
     public void syncPackFolderForVersion(String versionId) {
         if (mode != Mode.PACKS || packFolderCombo == null) return;
+        if (packSubDir == PackSubDir.SHADERPACKS) return; // Don't yank user out of shaderpacks view
         boolean legacy = MojangAPI.isLegacyTexturePackVersion(versionId);
-        if (legacy != useLegacyTexturePacks) {
-            useLegacyTexturePacks = legacy;
+        PackSubDir wanted = legacy ? PackSubDir.TEXTUREPACKS : PackSubDir.RESOURCEPACKS;
+        if (wanted != packSubDir) {
+            packSubDir = wanted;
             packFolderCombo.setSelectedIndex(legacy ? 1 : 0);
             refresh();
         }
     }
 
+    public void selectShaderPacks() {
+        if (mode != Mode.PACKS || packFolderCombo == null) return;
+        packSubDir = PackSubDir.SHADERPACKS;
+        packFolderCombo.setSelectedIndex(2);
+        refresh();
+    }
+
+    public void selectResourcePacksForVersion(String versionId) {
+        if (mode != Mode.PACKS || packFolderCombo == null) return;
+        boolean legacy = MojangAPI.isLegacyTexturePackVersion(versionId);
+        packSubDir = legacy ? PackSubDir.TEXTUREPACKS : PackSubDir.RESOURCEPACKS;
+        packFolderCombo.setSelectedIndex(legacy ? 1 : 0);
+        refresh();
+    }
+
     public File getTargetDir() {
-        File gameDir = new File(config.getGameDir());
+        File gameDir = config.getActiveInstanceDir();
         if (mode == Mode.MODS) {
             return new File(gameDir, "mods");
         }
-        return new File(gameDir, useLegacyTexturePacks ? "texturepacks" : "resourcepacks");
+        return new File(gameDir, packSubDir.folderName);
     }
 
     public int getItemCount() {
@@ -241,6 +281,12 @@ public class ContentManagerPanel extends JPanel {
         if (onCountChanged != null) {
             onCountChanged.run();
         }
+    }
+
+    private void openModBrowser() {
+        Window owner = SwingUtilities.getWindowAncestor(this);
+        ModBrowserDialog dlg = new ModBrowserDialog(owner, config, config.getVersion(), getTargetDir(), this::refresh);
+        dlg.setVisible(true);
     }
 
     private void chooseAndAddFiles() {
@@ -440,8 +486,13 @@ public class ContentManagerPanel extends JPanel {
                 }
             } else {
                 statusBadge.setVisible(true);
-                statusBadge.setText("[ZIP]");
-                statusBadge.setForeground(McTheme.GOLD_BADGE);
+                if (packSubDir == PackSubDir.SHADERPACKS) {
+                    statusBadge.setText("[SHDR]");
+                    statusBadge.setForeground(new Color(185, 130, 255));
+                } else {
+                    statusBadge.setText("[ZIP]");
+                    statusBadge.setForeground(McTheme.GOLD_BADGE);
+                }
             }
 
             nameLabel.setText(value.getDisplayName());

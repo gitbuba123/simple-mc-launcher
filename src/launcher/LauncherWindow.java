@@ -40,6 +40,8 @@ public class LauncherWindow extends JFrame {
     private JTextField usernameField;
     private JLabel elyAccountLabel;
     private McTheme.McButton elyAuthBtn;
+    private JComboBox<ProfileManager.Profile> profileCombo;
+    private McTheme.McButton manageProfilesBtn;
     private JComboBox<MojangAPI.VersionInfo> versionCombo;
     private McTheme.McButton refreshVersionsBtn;
     private JCheckBox forgeCheckBox;
@@ -77,6 +79,8 @@ public class LauncherWindow extends JFrame {
     private boolean isLaunching = false;
     private boolean isUpdating = false;
     private boolean updatingModChecks = false;
+    private boolean updatingProfileCombo = false;
+    private ProfileManager.Profile activeProfile;
 
     // Auto-update banner
     private JPanel updateBanner;
@@ -88,8 +92,8 @@ public class LauncherWindow extends JFrame {
         this.config = config;
 
         setTitle("Simple Minecraft Launcher v" + UpdateChecker.CURRENT_VERSION);
-        setSize(740, 540);
-        setMinimumSize(new Dimension(680, 500));
+        setSize(740, 565);
+        setMinimumSize(new Dimension(680, 520));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
@@ -167,6 +171,7 @@ public class LauncherWindow extends JFrame {
         bgPanel.add(mainContainer, BorderLayout.CENTER);
 
         switchTab(CARD_PLAY);
+        reloadProfilesCombo(config.getActiveProfileId(), true);
         syncAccountUI();
         refreshSkinAvatarAsync();
         updateContentCounters();
@@ -228,15 +233,15 @@ public class LauncherWindow extends JFrame {
     }
 
     private JPanel createPlayTab() {
-        JPanel panel = new JPanel(new BorderLayout(0, 12));
+        JPanel panel = new JPanel(new BorderLayout(0, 10));
         panel.setOpaque(false);
-        panel.setBorder(new EmptyBorder(16, 18, 14, 18));
+        panel.setBorder(new EmptyBorder(12, 18, 14, 18));
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
 
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(6, 4, 6, 4);
+        gbc.insets = new Insets(5, 4, 5, 4);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
 
@@ -336,14 +341,35 @@ public class LauncherWindow extends JFrame {
         });
         form.add(elyAuthBtn, gbc);
 
-        // Row 1: Version selector + Refresh
+        // Row 1: Profile / Modpack selector + Manage button
         gbc.gridwidth = 1;
         gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0.0;
+        JLabel profLbl = McTheme.createFieldLabel(I18n.t("prof.label"));
+        profLbl.setPreferredSize(new Dimension(108, 32));
+        form.add(profLbl, gbc);
+
+        gbc.gridx = 1; gbc.gridy = 1; gbc.weightx = 1.0;
+        profileCombo = new JComboBox<>();
+        McTheme.styleComboBox(profileCombo);
+        profileCombo.setPreferredSize(new Dimension(320, 32));
+        profileCombo.addActionListener(e -> onProfileComboChanged());
+        form.add(profileCombo, gbc);
+
+        gbc.gridx = 2; gbc.gridy = 1; gbc.weightx = 0.0;
+        manageProfilesBtn = new McTheme.McButton(I18n.t("prof.manage_btn"));
+        manageProfilesBtn.setPreferredSize(new Dimension(96, 32));
+        manageProfilesBtn.setToolTipText(I18n.t("prof.manage_tip"));
+        manageProfilesBtn.addActionListener(e -> openProfilesManagerDialog());
+        form.add(manageProfilesBtn, gbc);
+
+        // Row 2: Version selector + Refresh
+        gbc.gridwidth = 1;
+        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0.0;
         JLabel verLbl = McTheme.createFieldLabel(I18n.t("play.version"));
         verLbl.setPreferredSize(new Dimension(108, 32));
         form.add(verLbl, gbc);
 
-        gbc.gridx = 1; gbc.gridy = 1; gbc.weightx = 1.0;
+        gbc.gridx = 1; gbc.gridy = 2; gbc.weightx = 1.0;
         versionCombo = new JComboBox<>();
         McTheme.styleComboBox(versionCombo);
         versionCombo.setPreferredSize(new Dimension(320, 32));
@@ -352,20 +378,20 @@ public class LauncherWindow extends JFrame {
         versionCombo.addActionListener(e -> onVersionSelectionChanged());
         form.add(versionCombo, gbc);
 
-        gbc.gridx = 2; gbc.gridy = 1; gbc.weightx = 0.0;
+        gbc.gridx = 2; gbc.gridy = 2; gbc.weightx = 0.0;
         refreshVersionsBtn = new McTheme.McButton(I18n.t("play.refresh"));
         refreshVersionsBtn.setPreferredSize(new Dimension(96, 32));
         refreshVersionsBtn.addActionListener(e -> loadVersionsAsync());
         form.add(refreshVersionsBtn, gbc);
 
-        // Row 2: Mod loaders box (Forge, OptiFine, Ely.by Skins)
-        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0.0;
+        // Row 3: Mod loaders box (Forge, OptiFine, Ely.by Skins)
+        gbc.gridx = 0; gbc.gridy = 3; gbc.weightx = 0.0;
         gbc.anchor = GridBagConstraints.WEST;
         JLabel modLbl = McTheme.createFieldLabel(I18n.t("play.modules"));
         modLbl.setPreferredSize(new Dimension(108, 34));
         form.add(modLbl, gbc);
 
-        gbc.gridx = 1; gbc.gridy = 2; gbc.weightx = 1.0; gbc.gridwidth = 2;
+        gbc.gridx = 1; gbc.gridy = 3; gbc.weightx = 1.0; gbc.gridwidth = 2;
 
         JPanel loaderBox = new JPanel(new GridLayout(1, 3, 10, 0));
         loaderBox.setBackground(McTheme.SURFACE_RECESSED);
@@ -385,6 +411,7 @@ public class LauncherWindow extends JFrame {
                     config.setUseOptiFine(false);
                 }
                 config.save();
+                persistActiveProfile();
                 syncOptiFineCheckState();
                 updateSummaryStrip();
             }
@@ -397,6 +424,7 @@ public class LauncherWindow extends JFrame {
             if (!updatingModChecks && optiFineCheckBox.isEnabled()) {
                 config.setUseOptiFine(optiFineCheckBox.isSelected());
                 config.save();
+                persistActiveProfile();
                 updateSummaryStrip();
             }
         });
@@ -417,9 +445,9 @@ public class LauncherWindow extends JFrame {
         loaderBox.add(elySkinsCheckBox);
         form.add(loaderBox, gbc);
 
-        // Row 3: Force Update + Quick Info Strip
-        gbc.gridx = 1; gbc.gridy = 3; gbc.gridwidth = 2;
-        gbc.insets = new Insets(4, 4, 4, 4);
+        // Row 4: Force Update + Quick Info Strip
+        gbc.gridx = 1; gbc.gridy = 4; gbc.gridwidth = 2;
+        gbc.insets = new Insets(3, 4, 3, 4);
         JPanel metaRow = new JPanel(new BorderLayout(8, 0));
         metaRow.setOpaque(false);
 
@@ -435,15 +463,15 @@ public class LauncherWindow extends JFrame {
 
         form.add(metaRow, gbc);
 
-        // Row 4: Quick access shortcuts for Mods / Packs
-        gbc.gridx = 1; gbc.gridy = 4; gbc.gridwidth = 2;
-        gbc.insets = new Insets(8, 4, 2, 4);
-        JPanel quickBar = new JPanel(new GridLayout(1, 2, 10, 0));
+        // Row 5: Quick access shortcuts for Mods / Packs / Shaders
+        gbc.gridx = 1; gbc.gridy = 5; gbc.gridwidth = 2;
+        gbc.insets = new Insets(6, 4, 2, 4);
+        JPanel quickBar = new JPanel(new GridLayout(1, 3, 8, 0));
         quickBar.setOpaque(false);
 
         McTheme.McButton quickAddModBtn = new McTheme.McButton(I18n.t("play.quick_mod"));
         quickAddModBtn.setFont(McTheme.FONT_SMALL);
-        quickAddModBtn.setPreferredSize(new Dimension(170, 30));
+        quickAddModBtn.setPreferredSize(new Dimension(130, 30));
         quickAddModBtn.addActionListener(e -> {
             modsPanel.refresh();
             switchTab(CARD_MODS);
@@ -451,18 +479,28 @@ public class LauncherWindow extends JFrame {
 
         McTheme.McButton quickAddPackBtn = new McTheme.McButton(I18n.t("play.quick_pack"));
         quickAddPackBtn.setFont(McTheme.FONT_SMALL);
-        quickAddPackBtn.setPreferredSize(new Dimension(170, 30));
+        quickAddPackBtn.setPreferredSize(new Dimension(130, 30));
         quickAddPackBtn.addActionListener(e -> {
-            packsPanel.refresh();
+            MojangAPI.VersionInfo sel = (MojangAPI.VersionInfo) versionCombo.getSelectedItem();
+            packsPanel.selectResourcePacksForVersion(sel != null ? sel.baseVersion : config.getVersion());
+            switchTab(CARD_PACKS);
+        });
+
+        McTheme.McButton quickAddShaderBtn = new McTheme.McButton(I18n.t("play.quick_shader"));
+        quickAddShaderBtn.setFont(McTheme.FONT_SMALL);
+        quickAddShaderBtn.setPreferredSize(new Dimension(130, 30));
+        quickAddShaderBtn.addActionListener(e -> {
+            packsPanel.selectShaderPacks();
             switchTab(CARD_PACKS);
         });
 
         quickBar.add(quickAddModBtn);
         quickBar.add(quickAddPackBtn);
+        quickBar.add(quickAddShaderBtn);
         form.add(quickBar, gbc);
 
         // Filler push
-        gbc.gridx = 0; gbc.gridy = 5; gbc.weighty = 1.0;
+        gbc.gridx = 0; gbc.gridy = 6; gbc.weighty = 1.0;
         form.add(Box.createVerticalGlue(), gbc);
 
         panel.add(form, BorderLayout.CENTER);
@@ -980,7 +1018,7 @@ public class LauncherWindow extends JFrame {
         );
         if (res != JOptionPane.YES_OPTION) return;
         try {
-            String msg = PerformanceProfile.optimizeGameOptionsForLowEnd(new File(config.getGameDir()));
+            String msg = PerformanceProfile.optimizeGameOptionsForLowEnd(config.getActiveInstanceDir());
             settingsStatusLabel.setText(I18n.isEn() ? "Graphics optimized" : "Графика оптимизирована");
             JOptionPane.showMessageDialog(this, msg, I18n.t("set.done"), JOptionPane.INFORMATION_MESSAGE);
         } catch (Exception ex) {
@@ -1052,6 +1090,7 @@ public class LauncherWindow extends JFrame {
         String newJava = javaPathField.getText().trim();
         config.setJavaPath(newJava.isEmpty() ? "auto" : newJava);
         config.save();
+        persistActiveProfile();
 
         headerComp.repaint();
         modsPanel.refresh();
@@ -1061,6 +1100,7 @@ public class LauncherWindow extends JFrame {
         settingsStatusLabel.setText(I18n.t("set.saved"));
 
         if (!oldDir.equalsIgnoreCase(config.getGameDir())) {
+            reloadProfilesCombo(ProfileManager.DEFAULT_ID, true);
             loadVersionsAsync();
         }
     }
@@ -1165,6 +1205,10 @@ public class LauncherWindow extends JFrame {
             if (packsPanel != null) {
                 packsPanel.syncPackFolderForVersion(selected.baseVersion);
             }
+            if (!updatingProfileCombo && activeProfile != null && !selected.id.equalsIgnoreCase(activeProfile.version)) {
+                config.setVersion(selected.id);
+                persistActiveProfile();
+            }
             updateSummaryStrip();
         } finally {
             updatingModChecks = false;
@@ -1219,6 +1263,122 @@ public class LauncherWindow extends JFrame {
         }
         config.setForceUpdate(forceUpdateCheck.isSelected());
         config.save();
+        persistActiveProfile();
+    }
+
+    private void reloadProfilesCombo(String selectId, boolean applySettings) {
+        updatingProfileCombo = true;
+        try {
+            File baseDir = new File(config.getGameDir());
+            List<ProfileManager.Profile> list = ProfileManager.listProfiles(baseDir, config);
+            profileCombo.removeAllItems();
+            ProfileManager.Profile chosen = null;
+            for (ProfileManager.Profile p : list) {
+                profileCombo.addItem(p);
+                if (p.id.equalsIgnoreCase(selectId)) {
+                    chosen = p;
+                }
+            }
+            if (chosen == null && !list.isEmpty()) {
+                chosen = list.get(0);
+            }
+            if (chosen != null) {
+                profileCombo.setSelectedItem(chosen);
+                activeProfile = chosen;
+                config.setActiveProfileId(chosen.id);
+                if (applySettings) {
+                    applyProfileToUI(chosen);
+                }
+            }
+        } finally {
+            updatingProfileCombo = false;
+        }
+    }
+
+    private void onProfileComboChanged() {
+        if (updatingProfileCombo) return;
+        ProfileManager.Profile next = (ProfileManager.Profile) profileCombo.getSelectedItem();
+        if (next == null) return;
+        if (activeProfile != null && activeProfile.id.equalsIgnoreCase(next.id)) return;
+
+        // Save outgoing profile before switching
+        persistActiveProfile();
+
+        activeProfile = next;
+        config.setActiveProfileId(next.id);
+        applyProfileToUI(next);
+        config.save();
+    }
+
+    private void applyProfileToUI(ProfileManager.Profile p) {
+        if (p == null) return;
+        boolean prevUpd = updatingProfileCombo;
+        updatingProfileCombo = true;
+        try {
+            config.setVersion(p.version);
+            config.setUseForge(p.useForge);
+            config.setUseOptiFine(p.useForge && p.useOptiFine);
+            config.setRamMb(p.ramMb);
+            config.setPerformancePreset(p.performancePreset);
+            config.setCustomJvmArgs(p.customJvmArgs);
+
+            // Sync Settings tab controls
+            if (presetCombo != null) {
+                presetCombo.setSelectedItem(PerformanceProfile.Preset.fromId(p.performancePreset));
+            }
+            if (ramCombo != null) {
+                selectRamInCombo(p.ramMb);
+            }
+            if (customJvmField != null) {
+                customJvmField.setText(p.customJvmArgs != null ? p.customJvmArgs : "");
+            }
+
+            // Select matching version in versionCombo if already loaded
+            boolean foundVersion = false;
+            for (int i = 0; i < versionCombo.getItemCount(); i++) {
+                MojangAPI.VersionInfo v = versionCombo.getItemAt(i);
+                if (v != null && v.id.equalsIgnoreCase(p.version)) {
+                    versionCombo.setSelectedIndex(i);
+                    foundVersion = true;
+                    break;
+                }
+            }
+            if (foundVersion) {
+                onVersionSelectionChanged();
+            }
+            if (modsPanel != null) modsPanel.refresh();
+            if (packsPanel != null) packsPanel.refresh();
+            updateSummaryStrip();
+        } finally {
+            updatingProfileCombo = prevUpd;
+        }
+    }
+
+    private void persistActiveProfile() {
+        if (activeProfile == null) return;
+        activeProfile.version = config.getVersion();
+        activeProfile.useForge = config.isUseForge();
+        activeProfile.useOptiFine = config.isUseForge() && config.isUseOptiFine();
+        activeProfile.ramMb = config.getRamMb();
+        activeProfile.performancePreset = config.getPerformancePreset();
+        activeProfile.customJvmArgs = config.getCustomJvmArgs();
+        try {
+            ProfileManager.saveProfile(new File(config.getGameDir()), activeProfile, config);
+        } catch (Exception ignored) {}
+        if (profileCombo != null) {
+            profileCombo.repaint();
+        }
+    }
+
+    private void openProfilesManagerDialog() {
+        persistActiveProfile();
+        ProfilesManagerDialog dlg = new ProfilesManagerDialog(this, config, selected -> {
+            reloadProfilesCombo(selected.id, true);
+            config.save();
+        });
+        dlg.setVisible(true);
+        // Refresh dropdown labels in case a profile was renamed or deleted
+        reloadProfilesCombo(config.getActiveProfileId(), false);
     }
 
     private void openServerLauncherWindow() {
@@ -1238,18 +1398,18 @@ public class LauncherWindow extends JFrame {
                 onlinePanel.setPortFromExternal(port);
                 switchTab(CARD_ONLINE);
             });
-        });
+        }, () -> new File(config.getActiveInstanceDir(), "mods"));
         serverWindow.setVisible(true);
     }
 
     private void openGameFolder() {
-        File dir = new File(config.getGameDir());
+        File dir = config.getActiveInstanceDir();
         if (!dir.exists()) dir.mkdirs();
         try {
             Desktop.getDesktop().open(dir);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Не удалось открыть папку:\n" + dir.getAbsolutePath(),
-                    "Ошибка", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, dir.getAbsolutePath(),
+                    I18n.t("set.err"), JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -1355,7 +1515,7 @@ public class LauncherWindow extends JFrame {
 
     public void showCrashDialog(int exitCode, File logOrCrashFile, File logsFolder, String snippet) {
         JDialog dialog = new JDialog(this, I18n.t("crash.title"), true);
-        dialog.setSize(580, 380);
+        dialog.setSize(640, 390);
         dialog.setLocationRelativeTo(this);
         dialog.setResizable(true);
 
@@ -1420,9 +1580,42 @@ public class LauncherWindow extends JFrame {
             }
         });
 
+        McTheme.McButton uploadMclogsBtn = new McTheme.McButton(I18n.t("crash.upload"), new Color(46, 98, 152), new Color(60, 120, 184));
+        uploadMclogsBtn.addActionListener(e -> {
+            uploadMclogsBtn.setEnabled(false);
+            uploadMclogsBtn.setText(I18n.t("crash.uploading"));
+            new Thread(() -> {
+                try {
+                    String url = MclogsUploader.upload(logOrCrashFile, snippet);
+                    SwingUtilities.invokeLater(() -> {
+                        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(url), null);
+                        uploadMclogsBtn.setText(I18n.t("lan.copied"));
+                        int openRes = JOptionPane.showConfirmDialog(
+                                dialog,
+                                I18n.tf("crash.uploaded_msg", url),
+                                I18n.t("crash.uploaded_title"),
+                                JOptionPane.YES_NO_OPTION,
+                                JOptionPane.INFORMATION_MESSAGE);
+                        if (openRes == JOptionPane.YES_OPTION) {
+                            openUrlInBrowser(url);
+                        }
+                        uploadMclogsBtn.setEnabled(true);
+                        uploadMclogsBtn.setText(I18n.t("crash.upload"));
+                    });
+                } catch (Exception ex) {
+                    SwingUtilities.invokeLater(() -> {
+                        uploadMclogsBtn.setEnabled(true);
+                        uploadMclogsBtn.setText(I18n.t("crash.upload"));
+                        JOptionPane.showMessageDialog(dialog, ex.getMessage(), I18n.t("set.err"), JOptionPane.ERROR_MESSAGE);
+                    });
+                }
+            }, "MclogsUploadThread").start();
+        });
+
         McTheme.McButton closeBtn = new McTheme.McButton(I18n.t("crash.close"));
         closeBtn.addActionListener(e -> dialog.dispose());
 
+        buttons.add(uploadMclogsBtn);
         buttons.add(openLogBtn);
         buttons.add(openFolderBtn);
         buttons.add(closeBtn);
@@ -1435,6 +1628,8 @@ public class LauncherWindow extends JFrame {
     private void setControlsEnabled(boolean enabled) {
         usernameField.setEnabled(enabled);
         elyAuthBtn.setEnabled(enabled);
+        if (profileCombo != null) profileCombo.setEnabled(enabled);
+        if (manageProfilesBtn != null) manageProfilesBtn.setEnabled(enabled);
         versionCombo.setEnabled(enabled);
         refreshVersionsBtn.setEnabled(enabled);
         forceUpdateCheck.setEnabled(enabled);

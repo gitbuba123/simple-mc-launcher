@@ -1,5 +1,7 @@
 package serverlauncher;
 
+import launcher.MojangAPI;
+
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -64,6 +66,31 @@ public class ServerProcessManager {
         }
     }
 
+    public static boolean supportsForgeServer(ServerCatalog.ServerEntry entry) {
+        if (entry == null) return false;
+        if (!MojangAPI.hasForge(entry.id)) return false;
+        String url = MojangAPI.getForgeUrl(entry.id);
+        return url != null && url.toLowerCase(Locale.ROOT).endsWith(".jar");
+    }
+
+    public static File findInstalledForgeServerJar(File serverDir) {
+        if (serverDir == null || !serverDir.exists() || !serverDir.isDirectory()) return null;
+        File[] files = serverDir.listFiles();
+        if (files == null) return null;
+        File best = null;
+        for (File f : files) {
+            if (!f.isFile()) continue;
+            String n = f.getName().toLowerCase(Locale.ROOT);
+            if (!n.endsWith(".jar")) continue;
+            if (n.contains("installer") || n.startsWith("minecraft_server")) continue;
+            if (n.startsWith("forge-") || n.startsWith("minecraftforge-")) {
+                best = f;
+                if (n.contains("universal")) return f;
+            }
+        }
+        return best;
+    }
+
     public synchronized void startServer(ServerCatalog.ServerEntry entry, ServerConfig config) {
         if (currentState != ServerState.STOPPED) {
             log("[Launcher] Error: Server is already running or busy (" + currentState + ")");
@@ -77,16 +104,20 @@ public class ServerProcessManager {
                     serversRoot.mkdirs();
                 }
 
-                String folderName = entry != null ? sanitizeFolderName(entry.id) : "custom";
+                boolean wantForge = entry != null && config.useForge && supportsForgeServer(entry);
+                String folderName = entry != null
+                        ? sanitizeFolderName(entry.id) + (wantForge ? "-forge" : "")
+                        : "custom";
                 File serverDir = new File(serversRoot, folderName);
                 if (!serverDir.exists()) {
                     serverDir.mkdirs();
                 }
                 currentServerDir = serverDir;
 
+                String javaCmd = ServerConfig.getEffectiveJavaPath(config.javaPath);
                 File jarFile = new File(serverDir, "server.jar");
 
-                // Check if custom jar
+                // Check if custom jar, Forge server, or vanilla server
                 if (entry == null) {
                     if (config.customJarPath == null || config.customJarPath.trim().isEmpty()) {
                         log("[Launcher] Error: Custom server JAR path is not set!");
@@ -100,8 +131,42 @@ public class ServerProcessManager {
                         return;
                     }
                     jarFile = customJar;
+                } else if (wantForge) {
+                    File forgeJar = findInstalledForgeServerJar(serverDir);
+                    if (forgeJar == null || forgeJar.length() < 10_000) {
+                        setState(ServerState.DOWNLOADING);
+                        String forgeUrl = MojangAPI.getForgeUrl(entry.id);
+                        String forgeLabel = MojangAPI.getForgeLabel(entry.id);
+                        File installerJar = new File(serverDir, "forge-installer-" + entry.id + ".jar");
+                        log("[Launcher] Downloading Forge " + forgeLabel + " server installer...");
+                        downloadServerJar(forgeUrl, installerJar);
+
+                        log("[Launcher] Running Forge server installer (--installServer)...");
+                        ProcessBuilder instPb = new ProcessBuilder(javaCmd, "-jar", installerJar.getAbsolutePath(), "--installServer");
+                        instPb.directory(serverDir);
+                        instPb.redirectErrorStream(true);
+                        Process instProc = instPb.start();
+                        try (BufferedReader r = new BufferedReader(new InputStreamReader(instProc.getInputStream(), StandardCharsets.UTF_8))) {
+                            String line;
+                            while ((line = r.readLine()) != null) {
+                                log("[ForgeInstall] " + line);
+                            }
+                        }
+                        int instCode = instProc.waitFor();
+                        installerJar.delete();
+                        if (instCode != 0) {
+                            throw new IOException("Forge installer exited with code " + instCode);
+                        }
+                        forgeJar = findInstalledForgeServerJar(serverDir);
+                        if (forgeJar == null) {
+                            throw new IOException("Forge server JAR was not created in " + serverDir.getAbsolutePath());
+                        }
+                        log("[Launcher] Forge server installed: " + forgeJar.getName());
+                    }
+                    new File(serverDir, "mods").mkdirs();
+                    jarFile = forgeJar;
                 } else if (!jarFile.exists() || jarFile.length() < 1024) {
-                    // Download jar
+                    // Download vanilla jar
                     setState(ServerState.DOWNLOADING);
                     log("[Launcher] Downloading server for " + entry.displayName + "...");
                     downloadServerJar(entry.downloadUrl, jarFile);
@@ -119,13 +184,16 @@ public class ServerProcessManager {
 
                 // Start process
                 setState(ServerState.STARTING);
-                String javaCmd = ServerConfig.getEffectiveJavaPath(config.javaPath);
                 log("[Launcher] Using Java runtime: " + javaCmd);
 
                 List<String> cmd = new ArrayList<>();
                 cmd.add(javaCmd);
                 cmd.add("-Xms" + config.ramMb + "M");
                 cmd.add("-Xmx" + config.ramMb + "M");
+                if (wantForge) {
+                    cmd.add("-Dfml.ignoreInvalidMinecraftCertificates=true");
+                    cmd.add("-Dfml.ignorePatchDiscrepancies=true");
+                }
                 cmd.add("-jar");
                 cmd.add(jarFile.getAbsolutePath());
                 if (config.nogui) {

@@ -10,7 +10,7 @@ import java.util.zip.ZipInputStream;
 
 public class UpdateChecker {
 
-    public static final String CURRENT_VERSION = "1.2.0";
+    public static final String CURRENT_VERSION = "1.3.0";
     public static final String REPO_API_LATEST = "https://api.github.com/repos/gitbuba123/simple-mc-launcher/releases/latest";
     public static final String RELEASES_PAGE_URL = "https://github.com/gitbuba123/simple-mc-launcher/releases";
 

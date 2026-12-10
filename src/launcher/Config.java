@@ -28,6 +28,8 @@ public class Config {
     private boolean showLogo = true;
     private boolean minimizeOnLaunch = true;
     private String language = I18n.detectDefaultLang();
+    private String activeProfileId = ProfileManager.DEFAULT_ID;
+    private String curseForgeApiKey = "";
 
     public static String getDefaultGameDir() {
         String appdata = System.getenv("APPDATA");
@@ -94,6 +96,8 @@ public class Config {
             showLogo = Boolean.parseBoolean(props.getProperty("showLogo", "true"));
             minimizeOnLaunch = Boolean.parseBoolean(props.getProperty("minimizeOnLaunch", "true"));
             language = props.getProperty("language", language);
+            activeProfileId = props.getProperty("activeProfileId", ProfileManager.DEFAULT_ID);
+            curseForgeApiKey = props.getProperty("curseForgeApiKey", "");
             I18n.setLanguage(language);
         } catch (IOException e) {
             System.err.println("Could not load config: " + e.getMessage());
@@ -128,6 +132,8 @@ public class Config {
         props.setProperty("showLogo", String.valueOf(showLogo));
         props.setProperty("minimizeOnLaunch", String.valueOf(minimizeOnLaunch));
         props.setProperty("language", language != null ? language : I18n.detectDefaultLang());
+        props.setProperty("activeProfileId", activeProfileId != null ? activeProfileId : ProfileManager.DEFAULT_ID);
+        props.setProperty("curseForgeApiKey", curseForgeApiKey != null ? curseForgeApiKey : "");
 
         try (OutputStream out = new FileOutputStream(file)) {
             props.store(out, "Classic Minecraft Launcher Configuration");
@@ -222,4 +228,19 @@ public class Config {
         this.language = "en".equalsIgnoreCase(language) ? "en" : "ru";
         I18n.setLanguage(this.language);
     }
+
+    public String getActiveProfileId() {
+        return (activeProfileId == null || activeProfileId.trim().isEmpty()) ? ProfileManager.DEFAULT_ID : activeProfileId;
+    }
+
+    public void setActiveProfileId(String id) {
+        this.activeProfileId = (id == null || id.trim().isEmpty()) ? ProfileManager.DEFAULT_ID : id.trim();
+    }
+
+    public File getActiveInstanceDir() {
+        return ProfileManager.getInstanceDir(new File(gameDir), getActiveProfileId());
+    }
+
+    public String getCurseForgeApiKey() { return curseForgeApiKey != null ? curseForgeApiKey : ""; }
+    public void setCurseForgeApiKey(String key) { this.curseForgeApiKey = key != null ? key.trim() : ""; }
 }

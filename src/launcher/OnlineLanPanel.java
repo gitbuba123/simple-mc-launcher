@@ -255,7 +255,7 @@ public class OnlineLanPanel extends JPanel {
     private void detectLanPortNow(boolean verbose) {
         detectPortBtn.setEnabled(false);
         new Thread(() -> {
-            int found = LanTunnelManager.detectActiveMinecraftPort(new File(config.getGameDir()));
+            int found = LanTunnelManager.detectActiveMinecraftPort(config.getActiveInstanceDir());
             SwingUtilities.invokeLater(() -> {
                 detectPortBtn.setEnabled(!tunnelManager.isRunning());
                 if (found > 0) {

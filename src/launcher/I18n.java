@@ -25,8 +25,9 @@ public class I18n {
         p("play.logout", "Выйти", "Log out");
         p("play.skins_ely", "Скины Ely.by", "Ely.by Skins");
         p("play.force_update", "Переустановить файлы (Force Update)", "Reinstall files (Force Update)");
-        p("play.quick_mod", "+ Быстро добавить мод", "+ Quick Add Mod");
-        p("play.quick_pack", "+ Добавить текстурпак", "+ Add Resource Pack");
+        p("play.quick_mod", "+ Добавить мод", "+ Add Mod");
+        p("play.quick_pack", "+ Текстурпак", "+ Resource Pack");
+        p("play.quick_shader", "+ Шейдер", "+ Shader");
         p("play.launch", "Играть", "Play");
         p("play.server", "Сервер", "Server");
         p("play.folder", "Папка игры", "Game Folder");
@@ -63,6 +64,12 @@ public class I18n {
         p("crash.prompt", "Открыть файл логов (%s), чтобы посмотреть причину вылета?", "Open log file (%s) to inspect the crash cause?");
         p("crash.open_log", "Открыть лог", "Open Log");
         p("crash.open_folder", "Папка логов", "Logs Folder");
+        p("crash.upload", "Загрузить на mclo.gs", "Upload to mclo.gs");
+        p("crash.uploading", "Загрузка...", "Uploading...");
+        p("crash.uploaded_title", "Лог загружен (mclo.gs)", "Log Uploaded (mclo.gs)");
+        p("crash.uploaded_msg",
+                "Ссылка скопирована в буфер обмена:\n%s\n\nОткрыть в браузере?",
+                "Link copied to clipboard:\n%s\n\nOpen in browser?");
         p("crash.close", "Закрыть", "Close");
 
         // Ely.by login dialog
@@ -130,16 +137,17 @@ public class I18n {
 
         // Mods & Packs panel
         p("content.mods_title", "Установленные моды", "Installed Mods");
-        p("content.packs_title", "Текстурпаки и ресурспаки", "Texture & Resource Packs");
+        p("content.packs_title", "Текстурпаки и шейдеры", "Resource Packs & Shaders");
         p("content.folder_lbl", "Папка: ", "Folder: ");
         p("content.mods_hint",
                 "Перетащите .jar / .zip моды прямо в это окно или нажмите «+ Добавить мод». Двойной клик - вкл/выкл.",
                 "Drag & drop .jar / .zip mods here or click '+ Add Mod'. Double-click toggles on/off.");
         p("content.packs_hint",
-                "Перетащите .zip текстурпаки прямо в это окно или нажмите «+ Добавить пак».",
-                "Drag & drop .zip packs here or click '+ Add Pack'.");
+                "Перетащите .zip текстурпаки или шейдеры прямо в это окно или нажмите «+ Добавить пак».",
+                "Drag & drop .zip packs or shaders here or click '+ Add Pack'.");
         p("content.add_mod", "+ Добавить мод", "+ Add Mod");
         p("content.add_pack", "+ Добавить пак", "+ Add Pack");
+        p("content.add_shader", "+ Добавить шейдер", "+ Add Shader");
         p("content.toggle", "Вкл / Выкл", "Enable / Disable");
         p("content.delete", "Удалить", "Delete");
         p("content.open_folder", "Открыть папку", "Open Folder");
@@ -153,6 +161,7 @@ public class I18n {
         p("content.added", "Добавлено файлов: %d", "Files added: %d");
         p("content.rp_new", "resourcepacks (1.6 - 1.12.2)", "resourcepacks (1.6 - 1.12.2)");
         p("content.rp_old", "texturepacks (до 1.5.2)", "texturepacks (up to 1.5.2)");
+        p("content.rp_shaders", "shaderpacks (Шейдеры OptiFine)", "shaderpacks (OptiFine Shaders)");
 
         // Online LAN panel
         p("lan.title", "Игра по сети (LAN) без Radmin, Hamachi и VPS", "Online LAN Multiplayer (No Radmin / Hamachi / VPS)");
@@ -195,6 +204,9 @@ public class I18n {
         p("srv.kill", "Убить", "Force Kill");
         p("srv.folder", "Папка", "Folder");
         p("srv.props", "Свойства", "Properties");
+        p("srv.copy_mods", "Моды клиента", "Client Mods");
+        p("srv.copy_mods_tip", "Скопировать моды из текущей сборки клиента в папку mods сервера (без OptiFine)",
+                "Copy enabled mods from active client profile into server mods/ (skipping OptiFine)");
         p("srv.online", "В Онлайн", "Share Online");
         p("srv.console", "Консоль сервера:", "Server Console:");
         p("srv.clear", "Очистить", "Clear");
@@ -219,6 +231,54 @@ public class I18n {
         p("upd.confirm_msg",
                 "Доступна новая версия лаунчера (%s).\nСкачать и установить обновление автоматически?\nЛаунчер перезапустится сам.",
                 "A new launcher version (%s) is available.\nDownload and install automatically?\nThe launcher will restart itself.");
+
+        // Modpack Profiles (Instances)
+        p("prof.label", "Сборка:", "Profile:");
+        p("prof.manage_btn", "Сборки...", "Profiles...");
+        p("prof.manage_tip", "Создать, скопировать, экспортировать или импортировать сборку", "Create, duplicate, export or import modpack profiles");
+        p("prof.default_name", "По умолчанию (.minecraft)", "Default (.minecraft)");
+        p("prof.dlg_title", "Менеджер сборок (профили)", "Profiles / Modpacks Manager");
+        p("prof.dlg_hint", "У каждой сборки свои отдельные папки mods, config, saves и текстурпаки.", "Each profile has isolated mods, config, saves, and resource packs.");
+        p("prof.create", "+ Создать", "+ New");
+        p("prof.duplicate", "Копировать", "Duplicate");
+        p("prof.rename", "Переименовать", "Rename");
+        p("prof.export", "Экспорт .zip", "Export .zip");
+        p("prof.import", "Импорт .zip", "Import .zip");
+        p("prof.open_folder", "Папка", "Folder");
+        p("prof.delete", "Удалить", "Delete");
+        p("prof.select", "Выбрать", "Select");
+        p("prof.close", "Закрыть", "Close");
+        p("prof.new_prompt", "Название новой сборки:", "New profile name:");
+        p("prof.rename_prompt", "Новое название сборки:", "New profile name:");
+        p("prof.dup_prompt", "Название копии сборки:", "Duplicate profile name:");
+        p("prof.dup_saves_q", "Копировать также миры (папку saves)?", "Also copy worlds (saves folder)?");
+        p("prof.exp_saves_q", "Включить миры (папку saves) в архив сборки?", "Include worlds (saves folder) in the exported archive?");
+        p("prof.del_confirm", "Удалить сборку «%s» и все её моды/миры безвозвратно?", "Permanently delete profile '%s' and all its mods/saves?");
+        p("prof.exp_done", "Сборка сохранена:\n%s\n\nОтправьте этот файл другу - он сможет открыть его через «Импорт .zip».",
+                "Profile exported:\n%s\n\nSend this file to your friend - they can load it via 'Import .zip'.");
+        p("prof.imp_done", "Сборка «%s» импортирована (%s) и выбрана!", "Profile '%s' imported (%s) and selected!");
+        p("prof.mods_cnt", "Модов: %d", "Mods: %d");
+        p("prof.cant_del_def", "Профиль по умолчанию нельзя удалить или переименовать.", "The Default profile cannot be deleted or renamed.");
+
+        // Mod Browser (Modrinth / CurseForge)
+        p("modb.open_btn", "Найти моды", "Browse Mods");
+        p("modb.title", "Поиск и установка модов (Modrinth / CurseForge)", "Mod Browser (Modrinth / CurseForge)");
+        p("modb.search_btn", "Найти", "Search");
+        p("modb.install_btn", "Установить", "Install");
+        p("modb.page_btn", "Открыть сайт", "Open Page");
+        p("modb.cf_key_btn", "API ключ CF", "CF API Key");
+        p("modb.searching", "Поиск модов...", "Searching mods...");
+        p("modb.found", "Показано %d из %d (версия %s)", "Showing %d of %d (version %s)");
+        p("modb.load_more", "Ещё +50", "Load +50");
+        p("modb.none", "Моды не найдены. Попробуйте другой запрос.", "No mods found. Try another query.");
+        p("modb.installing", "Установка %s...", "Installing %s...");
+        p("modb.installed", "Установлен: %s", "Installed: %s");
+        p("modb.cf_need_key",
+                "Для прямого поиска CurseForge нужен бесплатный API-ключ (console.curseforge.com).\nНажмите «API ключ CF», чтобы вставить ключ, или используйте Modrinth (работает без ключа).",
+                "Direct CurseForge search requires a free API key (console.curseforge.com).\nClick 'CF API Key' to enter your key, or use Modrinth (no key needed).");
+        p("modb.cf_key_prompt",
+                "Введите ваш CurseForge API-ключ (получить бесплатно: https://console.curseforge.com/):\nОставьте пустым, чтобы очистить.",
+                "Enter your CurseForge API key (free at https://console.curseforge.com/):\nLeave blank to clear.");
     }
 
     private static void p(String key, String ru, String en) {
